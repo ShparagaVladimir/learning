@@ -263,7 +263,7 @@
       <input id="search" type="search" placeholder="Поиск по вопросам и ответам…">
       <div class="filters" id="filters">
         <button data-filter="all">Все</button>
-        <button class="active" data-filter="v26138">★ Под 26138</button>
+        <button data-filter="v26138">★ Под 26138</button>
         <button data-filter="csharp">C# / .NET</button>
         <button data-filter="sql">MSSQL</button>
         <button data-filter="queue">Kafka / Rabbit</button>
@@ -279,6 +279,7 @@
         <button data-filter="ml">Data/ML</button>
         <button data-filter="senior">Senior C#</button>
         <button data-filter="ozon">Ozon</button>
+        <button class="active" data-filter="ozonhr">★ Ozon скрининг</button>
         <button data-filter="mts">МТС</button>
         <button data-filter="expr">Expression Trees</button>
         <button data-filter="pg">PostgreSQL</button>
@@ -293,6 +294,305 @@
         <button id="collapseAll" type="button">Свернуть</button>
       </div>
     </div>
+
+    <!-- OZON HR / SCREENING (tomorrow) -->
+    <section data-section="ozonhr">
+      <h2>★ Завтра Ozon — HR / скрининг TL·Senior <span>30–45 мин · внимательно</span></h2>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details open>
+          <summary>
+            <div class="n">OS0</div>
+            <div>
+              <div class="q">Что это за звонок и что реально проверяют</div>
+              <div class="tag">карта</div>
+            </div>
+            <div class="src">Ozon · Эйч · Habr 2025</div>
+          </summary>
+          <div class="a">
+            <p>На <b>HR-скрининге</b> в Ozon почти никогда не гоняют GC поколениями. Смотрят:</p>
+            <ol>
+              <li><b>Совпадение роли</b> — ты TL/Senior или «сеньор, который хочет титул».</li>
+              <li><b>Опыт руководства</b> — сколько людей, найм, 1:1, конфликты, поставка (даже кратко).</li>
+              <li><b>Мотивация</b> — почему Ozon, почему сейчас, почему эта роль.</li>
+              <li><b>Формат и ожидания</b> — офис/гибрид, notice period, вилка, конкуренты.</li>
+              <li><b>Стек на уровне «да/нет + 1 фраза»</b> — .NET, Postgres/SQL, Kafka, микросервисы.</li>
+            </ol>
+            <p>Дальше обычно: техскрининг (теория 40–50 мин) → большая техсекция → system design + fit. Завтра задача — <b>пройти фильтр и звучать как лид</b>, не как «просто сильный кодер».</p>
+            <p class="why">Красный флаг для HR: путаешь Senior и Team Lead; говоришь только про код; не можешь назвать размер команды и свой вклад в найм/поставку.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details open>
+          <summary>
+            <div class="n">OS1</div>
+            <div>
+              <div class="q">Пиtch о себе за 60–90 секунд (заучи структуру)</div>
+              <div class="tag">must</div>
+            </div>
+            <div class="src">открой звонок так</div>
+          </summary>
+          <div class="a">
+            <p>Не биография с 2012. Скелет:</p>
+<pre>1) Кто я сейчас: «Senior/TL на .NET, N лет, последние M — лид команды из K человек»
+2) Контекст: домен (ecom / fin / logistics / enterprise) + стек (.NET, SQL/PG, Kafka…)
+3) Чем владею как лид: найм / планирование / инциденты / общение с бизнесом
+4) Один результат цифрой: срок, latency, команда, инцидент MTTR, поставка
+5) Зачем звонок: «смотрю Team Lead / сильный Senior с лидерством в продуктовой компании»</pre>
+            <p><b>Правило:</b> 70% про влияние и систему, 30% про технологии. Если спросят «а код пишешь?» — «да, точечно / на старте команды готов писать больше» (в Ozon TL часто так и ждут).</p>
+            <p class="why">Заполни прочерки <b>своими</b> фактами сегодня вечером. Без цифр pitch звучит как резюме вслух.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OS2</div>
+            <div>
+              <div class="q">Почему Ozon? Почему Team Lead / Senior?</div>
+              <div class="tag">мотивация</div>
+            </div>
+            <div class="src">HR classic</div>
+          </summary>
+          <div class="a">
+            <h4>Почему Ozon (без лести)</h4>
+            <ul>
+              <li>крупный продукт на .NET + highload — хочу сложность масштаба, не «ещё один CRUD»;</li>
+              <li>зрелые практики (код-ревью, наблюдаемость, микросервисы, Kafka) — расти как инженер и как лид;</li>
+              <li>конкретный интерес к домену вакансии (логистика / селлеры / контрагенты — подставь свою).</li>
+            </ul>
+            <h4>Почему TL, а не «просто Senior»</h4>
+            <p>«Мне нравится, когда результат зависит от команды: найм, приоритеты, качество поставки. Код остаётся инструментом, но ownership — на уровне outcome. Готов и писать, и строить команду — особенно на раннем этапе».</p>
+            <h4>Почему сейчас</h4>
+            <p>Честно: рост потолка / смена масштаба / хочу продуктовую компанию. Не поливай грязью текущее место.</p>
+            <p class="why">Плохо: «бренд», «зарплата», «все туда идут». Зарплату обсуждают отдельно — мотивацию держи про задачу и масштаб.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OS3</div>
+            <div>
+              <div class="q">Классика HR: деньги, сроки, формат, офферы</div>
+              <div class="tag">ожидания</div>
+            </div>
+            <div class="src">скрининг</div>
+          </summary>
+          <div class="a">
+            <h4>Зарплатные ожидания</h4>
+            <ul>
+              <li>Назови <b>вилку на руки</b> или gross — уточни формат. Для TL/Senior в Ozon ориентир часто высокий; лучше своя рыночная вилка + «готов обсуждать по грейду/скоупу».</li>
+              <li>Не завись первым, если они зовут цифру — «а какой бюджет роли?» → потом своя вилка.</li>
+              <li>Если давят: «ниже X не рассматриваю; комфорт Y–Z при сильном скоупе».</li>
+            </ul>
+            <h4>Когда готов выйти</h4>
+            <p>Notice period честно (2 недели / месяц). «Могу ускорить по договорённости» — только если правда.</p>
+            <h4>Формат (офис / гибрид / удалёнка)</h4>
+            <p>Узнай политику команды. Если гибрид обязателен — скажи, как часто реально готов. Не обещай 5/2 в офисе, если не потянешь.</p>
+            <h4>Другие процессы</h4>
+            <p>«Да, смотрю рынок / 1–2 процесса» — нормально. Не ври «только вы», не блефуй «уже 3 оффера по 500».</p>
+            <h4>«Готов ли писать код как TL?»</h4>
+            <p>«На старте / в новой команде — да, ощутимую долю. По мере роста команды смещаюсь в ownership, найм, архитектуру, но из кода не выпадаю».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OS4</div>
+            <div>
+              <div class="q">Лидерские вопросы, которые HR уже может задать (коротко)</div>
+              <div class="tag">people</div>
+            </div>
+            <div class="src">Эйч · fit</div>
+          </summary>
+          <div class="a">
+            <p>На скрининге ждут <b>сжатый STAR на 1–2 минуты</b>, не лекцию. Держи наготове 4 истории (детали — блок Тимлид L2–L11):</p>
+            <ol>
+              <li><b>Конфликт</b> — два сильных инженера / спор подхода → критерии → решение → результат.</li>
+              <li><b>Слабый сотрудник</b> — факты → план 4–6 недель → исход.</li>
+              <li><b>Срыв срока</b> — рано поднял → варианты бизнесу → cut scope.</li>
+              <li><b>Инцидент</b> — стабилизация → коммуникация → postmortem.</li>
+            </ol>
+            <h4>Частые формулировки</h4>
+            <ul>
+              <li>«Сколько людей в подчинении? Найм вёл?»</li>
+              <li>«Как оцениваешь задачи / планируешь спринт?»</li>
+              <li>«Как относишься к прямому общению с бизнесом?»</li>
+              <li>«Был ли underperformer? Что делал?»</li>
+              <li>«Как проводишь code review в команде?»</li>
+              <li>«Куда себя видишь через 2–3 года?»</li>
+            </ul>
+            <p class="why">Если истории ещё не выписаны — <b>сегодня вечером</b> набросай 4× полстраницы. Без них завтра будет «ну… мы обсудили…».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl senior">
+        <details>
+          <summary>
+            <div class="n">OS5</div>
+            <div>
+              <div class="q">Лёгкий тех-пинг (могут спросить «по стеку»)</div>
+              <div class="tag">не зависнуть</div>
+            </div>
+            <div class="src">Habr: скрининг Ozon часто номинальный по стеку</div>
+          </summary>
+          <div class="a">
+            <p>HR/рекрутер или лёгкий техлид может пройтись чеклистом. Ответ = <b>1 предложение + пример</b>, не лекция.</p>
+            <ul>
+              <li><b>.NET / C#</b> — «основной стек N лет; async-сервисы, DI, EF/Dapper…»</li>
+              <li><b>Postgres / SQL</b> — «пишу запросы, смотрю планы, индексы; был кейс ускорения…»</li>
+              <li><b>Kafka</b> — «продюсер/консьюмер, идемпотентность, outbox для записи в БД+брокер»</li>
+              <li><b>Микросервисы</b> — «границы сервисов, контракты, отказоустойчивость, наблюдаемость»</li>
+              <li><b>Docker/K8s</b> — честно уровень: деплой/дебаг пода vs админ кластера</li>
+            </ul>
+            <p>Если чего-то мало — «использовал на уровне интеграции / готов углубить; на след. этапе разберём».</p>
+            <p class="why">Завтра цель — не провалить простой вопрос из-за волнения. Сложное оставь на техсекцию (фильтр Ozon / Senior / Postgres / Kafka / Тимлид).</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OS6</div>
+            <div>
+              <div class="q">Ловушки и «сложные простые» вопросы</div>
+              <div class="tag">каверзы</div>
+            </div>
+            <div class="src">осторожно</div>
+          </summary>
+          <div class="a">
+            <h4>1. «Ты больше про код или про людей?»</h4>
+            <p>Не выбирай одну крайность. «Оба: без техбазы лид слепой, без людей — бутылочное горлышко. Баланс сейчас ~…».</p>
+            <h4>2. «Почему ушёл / уходишь?»</h4>
+            <p>Про рост и задачу. Без токсичности к бывшим. Факт → чему научился → чего ищешь.</p>
+            <h4>3. «Расскажи про неудачу»</h4>
+            <p>Реальная ошибка + что изменил в процессе. Не «не было неудач» и не вали всё на других.</p>
+            <h4>4. «Чем Senior отличается от Middle / TL от Senior?»</h4>
+            <p>Senior — глубина и ownership системы. TL — результат команды во времени (people+delivery+tech+business). См. L0.</p>
+            <h4>5. «Готов ли на Senior, если TL не подойдёт?»</h4>
+            <p>Заранее реши. Честно: «предпочтение TL; сильный Senior с лидерским скоупом рассматриваю, если команда/домен ок» — или наоборот. Не «лишь бы оффер».</p>
+            <h4>6. «Сколько часов кодишь в неделю как лид?»</h4>
+            <p>Честная доля + осознание риска «если 80% код — команда без лида».</p>
+            <h4>7. Пауза / «не помню»</h4>
+            <p>«Дай 10 секунд собраться» → структура → если дыра: «не хочу выдумывать; близкий кейс такой…». Тишина 5 сек лучше, чем поток воды.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OS7</div>
+            <div>
+              <div class="q">Что спросить у HR в конце (выглядишь зрелым)</div>
+              <div class="tag">вопросы им</div>
+            </div>
+            <div class="src">must-have</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li>Какой следующий этап и кто на нём (техлид / команда)?</li>
+              <li>Команда уже есть или greenfield / набор с нуля?</li>
+              <li>Домен и главная боль продукта на ближайшие 6 месяцев?</li>
+              <li>Формат работы команды (офис/гибрид) и on-call?</li>
+              <li>Ожидания от TL на старте: % кода vs люди/процесс?</li>
+              <li>Сроки обратной связи по этому звонку?</li>
+            </ol>
+            <p>Не спрашивай в первую очередь только про ДМС и пятничный пятнашкин — это после интереса к роли.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OS8</div>
+            <div>
+              <div class="q">Чеклист сегодня вечером / завтра за 30 минут до звонка</div>
+              <div class="tag">ритуал</div>
+            </div>
+            <div class="src">подготовка</div>
+          </summary>
+          <div class="a">
+            <h4>Сегодня</h4>
+            <ol>
+              <li>Допиши pitch OS1 своими цифрами (вслух 2 раза на таймер).</li>
+              <li>4 STAR на полстраницы (конфликт, underperformer, срок, инцидент).</li>
+              <li>Вилка ЗП + notice + формат — одна чёткая формулировка.</li>
+              <li>Перечитай описание вакансии Ozon (домен!) — 5 минут.</li>
+              <li>Открой фильтр «Тимлид»: L0, L2, L3, L8, L11 — по диагонали.</li>
+            </ol>
+            <h4>За 30 минут до</h4>
+            <ul>
+              <li>тишина, зарядка, вода, резюме перед глазами;</li>
+              <li>не учи новый GC — только pitch + 4 истории;</li>
+              <li>если техничка внезапно вклинится — «разверну на следующем этапе», но 1 фразу по стеку скажи.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon senior tl csharp">
+        <details>
+          <summary>
+            <div class="n">OS9</div>
+            <div>
+              <div class="q">Если вдруг проскочит «сложный простой» техвопрос — шпаргалка на 20 сек</div>
+              <div class="tag">страховка</div>
+            </div>
+            <div class="src">Ozon tech screening preview</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li><b>value type всегда на стеке?</b> Нет. Поле класса — в куче внутри объекта.</li>
+              <li><b>lock + await?</b> Нельзя: Monitor не освобождается между await → deadlock-риск. SemaphoreSlim / канал.</li>
+              <li><b>GC и циклы?</b> Tracing (mark), не refcount — циклы ок, пока нет корня.</li>
+              <li><b>DI lifetimes?</b> Singleton / Scoped / Transient; captive dependency опасен.</li>
+              <li><b>БД + Kafka атомарно?</b> Outbox + publisher, не dual-write «в лоб».</li>
+              <li><b>Postgres VACUUM?</b> Чистит dead tuples после MVCC, иначе bloat / wraparound.</li>
+              <li><b>Kafka: 2 партиции, 3 консьюмера?</b> Один консьюмер без партиции простаивает.</li>
+            </ul>
+            <p>Глубже — карточки Senior / Postgres / Kafka. На HR хватит этих однострочников.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon tl hr">
+        <details>
+          <summary>
+            <div class="n">OS10</div>
+            <div>
+              <div class="q">Жёсткие вопросы «на подумать» (могут на fit / уже на скрининге)</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">Эйч · leadership</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li><b>«Команда из 3 сильных сеньоров без процессов — с чего начнёшь?»</b><br>
+                Слушать 1–2 недели → найти bottleneck поставки → один процесс с максимальным ROI (ревью SLA / WIP / on-call), не внедрять SAFe в день 1.</li>
+              <li><b>«Бизнес орёт фичу к пятнице, техдолг горит инцидентами — что скажешь?»</b><br>
+                Варианты с датами и риском; % на стабилизацию; эскалация выбором, не отказом «мы так не работаем».</li>
+              <li><b>«Найм: все слабые, дедлайн команды горит»</b><br>
+                Не нанимай из паники; contractor/заимствование; сузь must; лучше пустой слот, чем токсичный mid навсегда.</li>
+              <li><b>«Сеньор сильнее тебя — как управлять?»</b><br>
+                Норма; он — глубина, ты — приоритеты/разблокировка; ADR вместе; эго в сторону.</li>
+              <li><b>«Почему мы должны взять тебя, а не другого TL?»</b><br>
+                2–3 конкретных доказательства: команда N, поставка, инцидент, найм — не прилагательные «ответственный, коммуникабельный».</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+    </section>
 
     <!-- TARGET VACANCY -->
     <section data-section="v26138">
@@ -4332,7 +4632,7 @@ end: push eax      ; сейчас 0x44A</pre>
   <script>
     const search = document.getElementById('search');
     const filters = document.getElementById('filters');
-    let active = 'v26138';
+    let active = 'ozonhr';
 
     function apply() {
       const q = (search.value || '').trim().toLowerCase();
@@ -4346,6 +4646,7 @@ end: push eax      ; сейчас 0x44A</pre>
           (active==='v26138' && tags.includes('v26138')) ||
           (active==='senior' && tags.includes('senior')) ||
           (active==='ozon' && tags.includes('ozon')) ||
+          (active==='ozonhr' && tags.includes('ozonhr')) ||
           (active==='mts' && tags.includes('mts')) ||
           (active==='expr' && tags.includes('expr')) ||
           (active==='pg' && tags.includes('pg')) ||
