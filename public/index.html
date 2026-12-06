@@ -1152,6 +1152,71 @@
       </article>
 
 
+
+      <article class="card" data-tags="alfa tl senior ef">
+        <details>
+          <summary>
+            <div class="n">A21</div>
+            <div>
+              <div class="q">Банк вопросов на прогон вслух (simple → hard)</div>
+              <div class="tag">drill</div>
+            </div>
+            <div class="src">Alfa/.NET research · YouTube кэшбэк</div>
+          </summary>
+          <div class="a">
+            <p>Таймер 45–60 сек на ответ. Не зубри — рассуждай.</p>
+            <ol>
+              <li><b>S:</b> Scoped vs Singleton для DbContext?</li>
+              <li><b>S:</b> Зачем AsNoTracking?</li>
+              <li><b>S:</b> Почему мутации — POST, не GET?</li>
+              <li><b>S:</b> IEnumerable vs IQueryable — риск N+1?</li>
+              <li><b>M:</b> Кэшбэк 1 раз/сутки при нескольких инстансах — как?</li>
+              <li><b>H:</b> Два параллельных запроса оба начислили — Postgres fix?</li>
+              <li><b>M:</b> SELECT FOR UPDATE, если строки ещё нет?</li>
+              <li><b>H:</b> Transactional Outbox: шаги end-to-end</li>
+              <li><b>M:</b> Почему kafka.Send внутри TX без outbox — плохо?</li>
+              <li><b>M:</b> await трёх HTTP подряд vs Task.WhenAll + один DbContext</li>
+              <li><b>M:</b> Default isolation PG; что ломает check-then-act</li>
+              <li><b>M:</b> Idempotency-Key на POST /transfer</li>
+              <li><b>H:</b> Design: уведомления 1M users (API→queue→workers)</li>
+              <li><b>M:</b> Ядовитое сообщение в Kafka — действия</li>
+              <li><b>M:</b> Code review как Lead — что блочит merge</li>
+              <li><b>H:</b> Две команды ломают один модуль — ownership</li>
+              <li><b>M:</b> Месяц без задач в Jira?</li>
+              <li><b>H:</b> Миграция монолита/.NET/PG без даунтайма — первые шаги</li>
+            </ol>
+            <p>Разбор эталона по кэшбэку: <a href="https://www.youtube.com/watch?v=kFdA_6Ux4mM" target="_blank" rel="noopener">YouTube · Альфа .NET</a></p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa devops linux">
+        <details>
+          <summary>
+            <div class="n">A22</div>
+            <div>
+              <div class="q">Linux / CI / observability — устные one-liners</div>
+              <div class="tag">ops</div>
+            </div>
+            <div class="src">gap-pack research</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li><b>ss -tlnp</b> — кто слушает порт; bind 127.0.0.1 vs 0.0.0.0.</li>
+              <li>Ключ партнёра: <b>chmod 600</b>, не в git; в контейнере mount RO.</li>
+              <li><b>df -h / df -i</b> — диск и inode; логи съедают prod.</li>
+              <li>Серверы в <b>UTC</b>; cut-off и audit ломаются от TZ drift.</li>
+              <li>CI: restore→build→test→image digest→deploy; миграции отдельным job.</li>
+              <li>Delivery ≠ auto-deploy на банк-prod; approval + rollback image.</li>
+              <li>RED: Rate / Errors / Duration; плюс outbox lag и signature fail.</li>
+              <li>Логи JSON + correlationId; не логировать ПДн/ключи/полный документ.</li>
+              <li>Алерт на symptom + runbook, не на каждый spike CPU.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+
     </section>
 
 
