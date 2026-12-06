@@ -288,6 +288,7 @@
         <button data-filter="patterns">Паттерны</button>
         <button data-filter="algos">Алгоритмы</button>
         <button data-filter="tl">Тимлид</button>
+        <button data-filter="alfa">★ Альфа TechLead</button>
       </div>
       <div class="actions">
         <button id="expandAll" type="button">Открыть всё</button>
@@ -593,6 +594,566 @@
         </details>
       </article>
     </section>
+
+
+    <!-- ALFA / CENTICORE TECH LEAD -->
+    <section data-section="alfa">
+      <h2>★ Вторник — Centicore / Альфа-Банк Tech Lead .NET <span>удалённо · крипто · greenfield</span></h2>
+
+      <article class="card" data-tags="alfa tl hr">
+        <details open>
+          <summary>
+            <div class="n">A0</div>
+            <div>
+              <div class="q">Карта вакансии: что это за роль и чем отличается от Ozon TL</div>
+              <div class="tag">must</div>
+            </div>
+            <div class="src">Centicore · hh · вилка ~350–450к</div>
+          </summary>
+          <div class="a">
+            <p><b>Заказчик:</b> Альфа-Банк через Centicore (продуктовая разработка под ключ). <b>Формат:</b> удалёнка РФ. <b>Проект:</b> взаимодействие с третьей финансовой стороной — обмен <b>платёжными и неплатёжными документами</b>; клиент–сервер <b>с нуля</b>; сильный акцент на <b>криптографии / КриптоПро</b>.</p>
+            <h4>Роль Tech Lead здесь =</h4>
+            <ul>
+              <li>техлид команды + <b>сам пишешь .NET</b> (не «чистый менеджер»);</li>
+              <li>архитектура greenfield, декомпозиция, ответственность за результат;</li>
+              <li>наставничество junior/middle, code review, тесты, документация;</li>
+              <li>стык с QA / DevOps / дизайном.</li>
+            </ul>
+            <h4>Стек must-have (пройдись честно)</h4>
+            <ol>
+              <li>C# / .NET Core / ASP.NET Core ≥5 лет</li>
+              <li>EF Core + SQL + <b>PostgreSQL</b> + оптимизация</li>
+              <li>async / multithreading</li>
+              <li><b>КриптоПро</b> + шифрование/подпись (ключ вакансии!)</li>
+              <li>системная архитектура</li>
+              <li>Docker / Compose / Kubernetes</li>
+              <li>Linux</li>
+              <li>CI/CD</li>
+              <li>Grafana / Prometheus / ELK (или аналоги)</li>
+            </ol>
+            <p class="why">Vs Ozon: меньше «highload ecom теории ради теории», больше <b>банк + интеграции + крипто + наблюдаемость + greenfield ownership</b>. Готовь КриптоПро отдельно — это редкий фильтр.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl hr process">
+        <details open>
+          <summary>
+            <div class="n">A1</div>
+            <div>
+              <div class="q">Как обычно идёт отбор (Centicore → Альфа) и pitch на 90 сек</div>
+              <div class="tag">процесс</div>
+            </div>
+            <div class="src">smoozy · банк · подряд</div>
+          </summary>
+          <div class="a">
+            <p>Типично: рекрутер Centicore → техинтервью (стек+архитектура+лидерство) → иногда фит с заказчиком/командой → СБ банка (дольше, чем в продуктовых IT). Уточни у Ларисы этапы вторника.</p>
+<pre>Pitch:
+«Senior/TL на .NET, N лет. Последние проекты: … (интеграции/документы/платежи если есть).
+Как техлид: декомпозиция, ревью, наставничество, архитектурные решения.
+Сильная сторона под вакансию: … (крипто/интеграции/EF+PG/K8s — что правда).
+Ищу Tech Lead на greenfield с ответственностью за архитектуру и качество;
+удалённый формат и банковский контур обмена документами — интересны».</pre>
+            <p>Если КриптоПро слабо — не ври. Скажи: «GOST/CMS/сертификаты понимаю на уровне X, в проде делал Y; готов быстро поднять КриптоПро CSP/.NET на проекте». Лучше честная граница + план, чем «да, эксперт» и провал на втором вопросе.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto tl">
+        <details open>
+          <summary>
+            <div class="n">A2</div>
+            <div>
+              <div class="q">КриптоПро с нуля: что обязаны знать на собесе</div>
+              <div class="tag">КриптоПро</div>
+            </div>
+            <div class="src">cryptopro.ru · DSS docs</div>
+          </summary>
+          <div class="a">
+            <h4>Простыми словами</h4>
+            <ul>
+              <li><b>КриптоПро CSP</b> — криптопровайдер (ГОСТ): хеш, шифрование, ЭП на уровне ОС.</li>
+              <li><b>КриптоПро .NET</b> — обёртки над CSP для C# (<code>CpSignedCms</code>, <code>CpX509Certificate2</code>, GOST-алгоритмы).</li>
+              <li><b>Сертификат X.509</b> — публичный ключ + сведения о владельце; закрытый ключ в контейнере CSP (часто с паролем).</li>
+              <li><b>ГОСТ Р 34.10-2012</b> — ЭП; <b>ГОСТ Р 34.11-2012</b> — хеш (Стрибог); шифрование — ГОСТ 28147 / «Кузнечик» и т.п. (формулируй: «семейство ГОСТ, конкретный алгоритм — по требованиям контура»).</li>
+            </ul>
+            <h4>Attached vs Detached подпись (CMS/PKCS#7)</h4>
+            <ul>
+              <li><b>Detached (отсоединённая)</b> — подпись отдельно от файла; документ шлётся как есть + <code>.sig</code>. В API: <code>new CpSignedCms(contentInfo, detached: true)</code>.</li>
+              <li><b>Attached (присоединённая)</b> — контент внутри CMS-контейнера; проверка достаёт и контент, и подпись.</li>
+            </ul>
+            <h4>Типовой поток обмена документами</h4>
+            <ol>
+              <li>Собрать канонический байтовый образ документа (фиксированная кодировка/канонизация!).</li>
+              <li>Взять сертификат из хранилища (<code>My</code> / CurrentUser или LocalMachine / либо контейнер на сервере).</li>
+              <li><code>ComputeSignature</code> → Encode → отдать контрагенту.</li>
+              <li>На приёме: Decode + <code>CheckSignature</code> + проверка <b>цепочки</b> и срока + (часто) соответствие политике OID/УЦ.</li>
+              <li>Аудит: кто подписал, когда, хэш документа, результат проверки — в БД.</li>
+            </ol>
+            <p class="why">Ловушка: подписать «строку как удобно» без канонизации — у контрагента проверка падает. На собесе скажи про <b>байты, не «магическую строку»</b>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto">
+        <details>
+          <summary>
+            <div class="n">A3</div>
+            <div>
+              <div class="q">КриптоПро: простые и жёсткие вопросы с ответами</div>
+              <div class="tag">Q&amp;A</div>
+            </div>
+            <div class="src">quiz</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li><b>Зачем ЭП на платёжном документе?</b> Целостность + авторство + (при квалифицированной) юридическая значимость / non-repudiation.</li>
+              <li><b>Чем шифрование отличается от подписи?</b> Шифр — конфиденциальность; подпись — целостность и доказательство происхождения. Часто вместе: подписал, потом зашифровал для получателя.</li>
+              <li><b>Где хранить закрытый ключ на сервере?</b> Не в git/конфиге. Контейнер CSP / HSM / защищённое хранилище + ACL; пароль — из secret store (Vault/K8s Secret + политики).</li>
+              <li><b>Что проверить при валидации подписи?</b> Криптоматема подписи, срок сертификата, отзыв (CRL/OCSP если требуют), цепочка до доверенного УЦ, политика/OID, соответствие подписанта роли.</li>
+              <li><b>Что такое TSP/штамп времени?</b> Доказательство, что подпись существовала в момент T (важно при просрочке сертификата позже).</li>
+              <li><b>Почему на Linux+K8s КриптоПро больнее?</b> Нужен CSP под Linux, контейнеры ключей, лицензии, иногда GUI-пин → для сервисов — безголовый режим / пароль контейнера программно.</li>
+              <li><b>Можно ли «просто AES из .NET» вместо КриптоПро?</b> Для контура по ГОСТ/152-ФЗ/требованиям банка — обычно нет: нужен сертифицированный провайдер и ГОСТ-алгоритмы.</li>
+              <li><b>Как тестировать?</b> Отдельные тестовые сертификаты; контрактные тесты verify против эталона контрагента; никогда прод-ключи в CI.</li>
+              <li><b>Утечка ключа — что делать?</b> Отзыв сертификата, ротация, инцидент, переподпись/перевыпуск доверенных связей, аудит доступа.</li>
+              <li><b>Detached подпись «внезапно не сходится»</b> — чаще: другая канонизация XML/encoding, BOM, другой хэш алгоритма, подписали не тот файл.</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa ef csharp senior">
+        <details>
+          <summary>
+            <div class="n">A4</div>
+            <div>
+              <div class="q">EF Core — must для этой вакансии (провал здесь частый)</div>
+              <div class="tag">EF Core</div>
+            </div>
+            <div class="src">Alfa live · reality</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li><b>DbContext lifetime:</b> Scoped на HTTP-request; не Singleton. В фоне — <code>IDbContextFactory</code> / scope вручную.</li>
+              <li><b>Tracking:</b> по умолчанию tracking; для read-only — <code>AsNoTracking()</code>. Два трека одной сущности → конфликт.</li>
+              <li><b>N+1:</b> Include/ThenInclude или проекция в DTO (<code>Select</code>). Смотри в логах SQL.</li>
+              <li><b>Картотека антипаттернов:</b> <code>context.Xxx.ToList()</code> потом фильтр в памяти; <code>foreach</code> с запросом внутри; SaveChanges в цикле.</li>
+              <li><b>Транзакции:</b> <code>await using var tx = await db.Database.BeginTransactionAsync()</code>; один SaveChanges ≠ всегда достаточная граница для нескольких операций с внешним миром.</li>
+              <li><b>Миграции:</b> expand/contract; не ломай старый код при деплое; в PG — <code>CREATE INDEX CONCURRENTLY</code> осторожно вне простой миграции EF.</li>
+              <li><b>Raw SQL:</b> когда ORM мешает (bulk, хинты) — <code>FromSql</code>/<code>ExecuteSql</code> + параметры (не конкатенация).</li>
+              <li><b>Unit of Work:</b> часто = DbContext; репозитории не обязаны, но на Альфа-задачах любят говорить про границы транзакции.</li>
+            </ul>
+<pre>Каверза: «почему кэш вокруг EF бесполезен?»
+Если кэшируешь сущности с tracking / не инвалидируешь — stale + баги идентичности.
+Кэшируй DTO/результаты запросов с явным TTL и ключом.</pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa ef senior design">
+        <details>
+          <summary>
+            <div class="n">A5</div>
+            <div>
+              <div class="q">Задача «как в Альфе»: кэшбэк / документ раз в сутки + Outbox (разбор)</div>
+              <div class="tag">live-coding</div>
+            </div>
+            <div class="src">YouTube: Альфабэнг .NET · underground dev</div>
+          </summary>
+          <div class="a">
+            <p>Реальная альфовская секция: дают сервис на ASP.NET + EF, просят найти дыры. Сюжет: <b>операция не чаще 1 раза в период</b> + запись в БД + нотификация/событие + статистика.</p>
+            <h4>Что ломают в «плохом» коде</h4>
+            <ol>
+              <li>Нет транзакции / dual-write: БД ok, уведомление потеряли (или наоборот).</li>
+              <li>Гонка: два запроса одновременно оба видят «ещё не начисляли» → дубль. Лечится <b>unique constraint</b> + обработка конфликта и/или <code>SELECT … FOR UPDATE</code> на агрегате (клиент/документ).</li>
+              <li>Бессмысленный кэш «уже начисляли» без согласованности с БД.</li>
+              <li>DbContext/репозитории размазаны; SaveChanges не там.</li>
+              <li>Сбор статистики в том же хрупком потоке без идемпотентности.</li>
+            </ol>
+            <h4>Эталон рассуждения</h4>
+<pre>1) Инвариант в БД (unique: customer_id + day) — источник правды
+2) Транзакция: lock агрегата → проверка → insert операции + outbox row
+3) После commit: publisher читает outbox → брокер/API контрагента
+4) Consumer/проверка доставки идемпотентны
+5) Метрики: дубли, lag outbox, ошибки подписи/отправки</pre>
+            <p>Переложи на <b>их домен</b>: «отправить/принять документ» = тот же каркас (идемпотентный ключ сообщения, статусная машина, подпись, аудит).</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa pg sql">
+        <details>
+          <summary>
+            <div class="n">A6</div>
+            <div>
+              <div class="q">PostgreSQL под банк/интеграции — что спросят</div>
+              <div class="tag">Postgres</div>
+            </div>
+            <div class="src">Alfa guides · уже есть блок pg</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li>ACID; default isolation в PG — <b>Read Committed</b>; аномалии; когда нужен Repeatable Read / Serializable.</li>
+              <li>MVCC → dead tuples → VACUUM / wraparound (см. карточки P*).</li>
+              <li>Индексы: B-tree, GIN (JSONB), BRIN; покрывающие; когда индекс бесполезен.</li>
+              <li><code>EXPLAIN (ANALYZE, BUFFERS)</code> — sequentials vs index; оценка rows.</li>
+              <li>Защита от двойной обработки: unique + upsert/<code>ON CONFLICT</code>, advisory locks, FOR UPDATE.</li>
+              <li>Миграции без даунтайма: nullable column → backfill → NOT NULL; не переименовывай ломая клиентов.</li>
+            </ul>
+            <p>На собесе держи <b>один кейс</b> «запрос был X мс → стал Y после индекса/переписывания».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa sync csharp">
+        <details>
+          <summary>
+            <div class="n">A7</div>
+            <div>
+              <div class="q">Async / многопоточность — короткий must-pass</div>
+              <div class="tag">async</div>
+            </div>
+            <div class="src">вакансия прямо требует</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li>async до конца; не <code>.Result</code>/<code>.Wait()</code> в ASP.NET.</li>
+              <li><code>lock</code> + <code>await</code> — нельзя; <code>SemaphoreSlim</code> для throttle.</li>
+              <li>IO-bound vs CPU-bound; <code>Task.Run</code> не для каждого await.</li>
+              <li>Потокобезопасность счётчиков — <code>Interlocked</code>.</li>
+              <li>Отмена: <code>CancellationToken</code> через HTTP → EF → HttpClient.</li>
+            </ul>
+            <p>Связка с крипто: операции CSP могут быть блокирующими — не держи их на UI/request thread без понимания; для Kestrel обычно ok, но длинные → очередь/воркер.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa k8s devops">
+        <details>
+          <summary>
+            <div class="n">A8</div>
+            <div>
+              <div class="q">Docker · Compose · Kubernetes — вопросы Tech Lead</div>
+              <div class="tag">K8s</div>
+            </div>
+            <div class="src">вакансия</div>
+          </summary>
+          <div class="a">
+            <h4>Простые</h4>
+            <ul>
+              <li>Образ vs контейнер; слои; зачем .dockerignore.</li>
+              <li>Compose: сервисы, сети, volumes — локальный контур API+PG+заглушка контрагента.</li>
+              <li>Pod / Deployment / Service / Ingress.</li>
+              <li>liveness vs readiness; что будет если readiness вечно false.</li>
+            </ul>
+            <h4>Сложные</h4>
+            <ul>
+              <li>Rolling update + миграции БД (порядок expand/contract).</li>
+              <li>ConfigMap vs Secret; почему секреты в env — компромисс, не идеал.</li>
+              <li>Ресурсы requests/limits; OOMKill .NET — смотри working set / GC heap.</li>
+              <li>Как выкатить сервис с КриптоПро: лицензия CSP в образе/volume, ключи не в образе, sidecar?</li>
+              <li>Падение пода после «успешной» отправки наружу до записи статуса — идемпотентность + reconciliation (как в Ozon BookTour-логике).</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa devops linux">
+        <details>
+          <summary>
+            <div class="n">A9</div>
+            <div>
+              <div class="q">Linux + CI/CD — что достаточно сказать вслух</div>
+              <div class="tag">Linux/CI</div>
+            </div>
+            <div class="src">вакансия</div>
+          </summary>
+          <div class="a">
+            <h4>Linux</h4>
+            <ul>
+              <li>Процессы, сигналы, права, systemd/journalctl базово.</li>
+              <li><code>curl</code>/<code>ss</code>/<code>dig</code>, чтение логов, disk/inode.</li>
+              <li>Почему контейнер «работает у меня» — TZ, locale, CA certificates, openssl/csp libs.</li>
+            </ul>
+            <h4>CI/CD</h4>
+            <ul>
+              <li>Стадии: restore → build → test → publish image → deploy (dev/stage/prod).</li>
+              <li>Артефакт = immutable image digest; теги latest — зло.</li>
+              <li>Миграции в пайплайне: отдельный job с блокировкой/окном.</li>
+              <li>Секреты через CI variables / vault, не в yaml в git.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa devops">
+        <details>
+          <summary>
+            <div class="n">A10</div>
+            <div>
+              <div class="q">Grafana · Prometheus · ELK — ответы на 40 секунд</div>
+              <div class="tag">observability</div>
+            </div>
+            <div class="src">вакансия</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li><b>Prometheus</b> — time-series метрик (pull); счётчики/гистограммы: RPS, latency, errors, queue length, outbox lag.</li>
+              <li><b>Grafana</b> — дашборды/алерты поверх Prometheus (и не только).</li>
+              <li><b>ELK/EFK</b> — логи: поиск по correlation id / trace id через весь путь документа.</li>
+              <li>Для .NET: OpenTelemetry / event counters; health checks; отделять business metrics («документов подписано») от technics.</li>
+              <li>Алерт: не «CPU 80%», а «error rate &gt; N» / «lag outbox &gt; 5 мин» / «verify signature fail spike».</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa design tl">
+        <details>
+          <summary>
+            <div class="n">A11</div>
+            <div>
+              <div class="q">System design: обмен документами с 3-й финансовой стороной (greenfield)</div>
+              <div class="tag">architecture</div>
+            </div>
+            <div class="src">описание вакансии</div>
+          </summary>
+          <div class="a">
+            <p>Каркас ответа на доске (уточняй SLA, объёмы, онлайн/файл, каналы):</p>
+            <ol>
+              <li><b>Домен:</b> Document (тип платёжный/неплатёжный), статусы (Draft→Signed→Sent→Ack/Rejected), Parties, AuditEvent.</li>
+              <li><b>API:</b> команда «создать/подписать/отправить»; идемпотентный ключ; синхронный ACK vs async callback.</li>
+              <li><b>Крипто-модуль:</b> изоляция (отдельный сервис/библиотека), очередь на подпись если CSP тяжёлый.</li>
+              <li><b>Интеграция:</b> адаптер к протоколу контрагента (HTTP/файл/MQ); retry с backoff; DLQ; идемпотентность на их стороне и нашей.</li>
+              <li><b>Данные:</b> PG как source of truth; outbox на исходящие; inbox на входящие.</li>
+              <li><b>Безопасность:</b> mTLS/VPN контур, секреты, минимум привилегий, аудит доступа к ключам.</li>
+              <li><b>Наблюдаемость:</b> статусная воронка документов, fail по причинам (подпись/сеть/схема).</li>
+              <li><b>Декомпозиция команды:</b> вертикали «входящие», «исходящие», «справочники/UI», «платформа/крипто».</li>
+            </ol>
+<pre>Фраза-якорь:
+«Не dual-write в брокер и БД. Сначала транзакция+outbox, потом доставка.
+Подпись — на канонических байтах. Каждый документ — машина состояний + аудит».</pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl hr">
+        <details>
+          <summary>
+            <div class="n">A12</div>
+            <div>
+              <div class="q">Tech Lead soft под Centicore/Альфу (не только люди)</div>
+              <div class="tag">leadership</div>
+            </div>
+            <div class="src">обязанности вакансии</div>
+          </summary>
+          <div class="a">
+            <p>Вакансия прямо пишет: наставничество, ревью, стандарты, документация, стык QA/DevOps. Готовь короткие STAR:</p>
+            <ul>
+              <li>как вводил стандарты ревью / DoD;</li>
+              <li>как делил greenfield на этапы (MVP → крипто → интеграция → наблюдаемость);</li>
+              <li>как эскалировал блокер по внешней стороне (контрагент тупит);</li>
+              <li>как растил junior на сложных кусках без слива качества.</li>
+            </ul>
+            <p>Отличие от «Team Lead Ozon»: здесь сильнее ждут <b>hands-on архитектора-разработчика</b>, который всё ещё глубоко в коде и инфраструктуре.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl">
+        <details>
+          <summary>
+            <div class="n">A13</div>
+            <div>
+              <div class="q">Простые вопросы, на которых стыдно зависнуть</div>
+              <div class="tag">simple</div>
+            </div>
+            <div class="src">разогрев</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li>Что такое REST и идемпотентность методов?</li>
+              <li>Scoped vs Singleton в DI?</li>
+              <li>Что такое миграция EF?</li>
+              <li>Зачем нужен reverse proxy / Ingress?</li>
+              <li>Чем Dockerfile отличается от docker-compose.yml?</li>
+              <li>Что такое индекс в БД?</li>
+              <li>Что логируешь в prod, чего нельзя логировать (ПДн, ключи, полный документ)?</li>
+              <li>Как откатить релиз в K8s?</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl senior crypto">
+        <details>
+          <summary>
+            <div class="n">A14</div>
+            <div>
+              <div class="q">Сложные / каверзные — список для проговора вслух</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">сборник</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li>Как гарантировать «документ ушёл контрагенту ровно один раз» при ретраях и рестартах пода?</li>
+              <li>Подпись валидна, но документ уже отозван бизнесом — как моделируешь?</li>
+              <li>Контрагент сменил сертификат — как ротация без простоя?</li>
+              <li>EF tracking + кэш Redis разъехались — симптомы и фикс.</li>
+              <li>Два инстанса сервиса подписывают на одном контейнере ключа — какие риски?</li>
+              <li>Как тестировать крипто в CI без КриптоПро лицензии на агенте?</li>
+              <li>SELECT FOR UPDATE не нашёл строку — как всё равно сериализовать «первое создание»?</li>
+              <li>Как декомпозируешь первый месяц greenfield на команду из 3–5 человек?</li>
+              <li>Что сделаешь, если DevOps даёт кластер, но CSP в образе не встаёт?</li>
+              <li>Как отделить секреты банковского контура от обычного appsettings?</li>
+            </ol>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl process">
+        <details>
+          <summary>
+            <div class="n">A15</div>
+            <div>
+              <div class="q">План до вторника (после завтрашнего Ozon)</div>
+              <div class="tag">план</div>
+            </div>
+            <div class="src">1–1.5 дня</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li><b>После Ozon-звонка:</b> A2–A3 КриптоПро вслух без бумаги (30–40 мин).</li>
+              <li><b>Вечер:</b> A4–A5 EF + outbox/гонки — нарисуй схему на листке.</li>
+              <li><b>Утро вторника:</b> A8–A10 Docker/K8s/мониторинг — однострочники.</li>
+              <li><b>A11</b> design обмена документами — 10 мин таймер.</li>
+              <li>Повтори async ловушки (OS9 / Senior sync) и Postgres VACUUM/индексы.</li>
+              <li>Честно пометь пробелы по КриптоПро — заготовь формулировку «граница опыта».</li>
+            </ol>
+            <p>Параллельно держи фильтр <b>Тимлид</b> (L0–L12) — роль всё же лидерская.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto">
+        <details>
+          <summary>
+            <div class="n">A16</div>
+            <div>
+              <div class="q">УКЭП / УНЭП / МЧД и банковские API (часто путают)</div>
+              <div class="tag">63-ФЗ</div>
+            </div>
+            <div class="src">КриптоПро brief · Alfa API docs</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li><b>ПЭП</b> — простая (код/SMS), без криптоконтейнера.</li>
+              <li><b>УНЭП</b> — усиленная неквалифицированная: криптоподпись, сила по соглашению сторон.</li>
+              <li><b>УКЭП (КЭП)</b> — квалифицированная: аккредитованный УЦ, приравнивается к собственноручной (в рамках 63-ФЗ).</li>
+              <li><b>МЧД</b> — машиночитаемая доверенность: нужна, если подписывает не ЕИО, а уполномоченное лицо.</li>
+            </ul>
+            <p>В банковских API часто <b>два профиля</b>: RSA+SHA-256 для части каналов/песочницы и <b>ГОСТ detached CMS</b> для юрзначимых документов. Архитектурно — фасад «подписать по профилю канала», не один God-class.</p>
+            <p><b>Transport vs document signature:</b> TLS/подпись канала ≠ ЭП документа. Разные сертификаты и цели.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto">
+        <details>
+          <summary>
+            <div class="n">A17</div>
+            <div>
+              <div class="q">Почему CheckSignature(true) «ок», а банк отклоняет</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">CryptoPro / банк API</div>
+          </summary>
+          <div class="a">
+            <p><code>verifySignatureOnly=true</code> часто проверяет <b>математику</b>, но не полный профиль приёмки банка:</p>
+            <ul>
+              <li>цепочка до доверенного УЦ, срок, отзыв (CRL/OCSP);</li>
+              <li>обязательные signed attributes (contentType, signingTime, messageDigest, иногда CMSAlgorithmProtection);</li>
+              <li><b>канонизация digest</b>: поля по алфавиту, UTF-8, суммы с 2 знаками, \\n — как в спеке (Сбер/Альфа style);</li>
+              <li>формат (PEM/DER/Base64), detached vs attached, один подписант, CAdES-BES vs «голый» CMS;</li>
+              <li>МЧД / ИНН / роль сертификата.</li>
+            </ul>
+            <p class="why">Фраза на собесе: «Локальный verify — необходимый минимум. Приёмка банка — контракт профиля + канонические байты».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto devops">
+        <details>
+          <summary>
+            <div class="n">A18</div>
+            <div>
+              <div class="q">КриптоПро в Docker/K8s — что скажет Tech Lead</div>
+              <div class="tag">infra</div>
+            </div>
+            <div class="src">LibCore discussions</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li>CSP + LibCore лицензируются; Linux CSP 5.x обязателен для контейнеров.</li>
+              <li>Ключи <b>монтируем</b> (volume/secret), не печём в image.</li>
+              <li>Silent-подпись: пароль контейнера из secret store, без GUI pin.</li>
+              <li>Варианты: выделенная нода/пул с токеном; sidecar; вынос в DSS/HSM.</li>
+              <li>Лицензии считать по инстансам; readiness не должен ходить в CSP тяжело на каждый probe.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl hr">
+        <details>
+          <summary>
+            <div class="n">A19</div>
+            <div>
+              <div class="q">Этапы Centicore→Альфа и soft-каверзы банка</div>
+              <div class="tag">process</div>
+            </div>
+            <div class="src">Habr Alfa · Centicore</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li>Рекрутер Centicore (Лариса) — стек, вилка (~350–450к на руки по публичным витринам), формат.</li>
+              <li>Тех у подрядчика и/или заказчика: C#/EF/PG/async + архитектура + лидерство.</li>
+              <li>Фит с командой/заказчиком.</li>
+              <li>СБ банка — заложите время.</li>
+            </ol>
+            <p><b>Каверза Альфы:</b> «Месяц без задач в Jira — что делаете?» Смотрят мышление: техдолг, документация, проактивный поиск боли продукта, обучение команды, улучшение наблюдаемости — не «жду задачу» и не «рефакторю всё подряд без согласования».</p>
+            <p>Ценят рассуждение вслух и честное «не сталкивался, предположу…».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa ef devops">
+        <details>
+          <summary>
+            <div class="n">A20</div>
+            <div>
+              <div class="q">Ещё EF/K8s one-liners из gap-pack</div>
+              <div class="tag">extra</div>
+            </div>
+            <div class="src">devops research</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li><b>Retry EF:</b> <code>EnableRetryOnFailure</code> только понимая идемпотентность команды.</li>
+              <li><b>AsSplitQuery:</b> против cartesian explosion на нескольких коллекциях.</li>
+              <li><b>Миграции:</b> лучше CD-job, чем миграция в каждом pod init (гонки).</li>
+              <li><b>Probes:</b> liveness лёгкий; readiness — БД/зависимости; не вали liveness тяжёлой проверкой БД.</li>
+              <li><b>Non-root</b> в образе; secrets не в git; image по digest.</li>
+              <li><b>Метрики:</b> latency/RPS/errors + business: documents signed/sent/rejected, outbox lag, signature failures.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+
+    </section>
+
 
     <!-- TARGET VACANCY -->
     <section data-section="v26138">
@@ -4655,6 +5216,7 @@ end: push eax      ; сейчас 0x44A</pre>
           (active==='patterns' && tags.includes('patterns')) ||
           (active==='algos' && tags.includes('algos')) ||
           (active==='tl' && tags.includes('tl')) ||
+          (active==='alfa' && tags.includes('alfa')) ||
           (active==='queue' && tags.includes('queue'));
         const textOk = !q || text.includes(q);
         card.classList.toggle('hidden', !(tagOk && textOk));
