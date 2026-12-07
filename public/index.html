@@ -506,6 +506,7 @@
               <li><b>Реляционная БД</b> — таблицы + SQL + связи (MSSQL, PostgreSQL).</li>
               <li><b>NoSQL</b> — зонтик: документные (Mongo), ключ-значение (Redis), колоночные (ClickHouse) и др.</li>
               <li><b>ACID</b> — гарантии транзакции: атомарность, согласованность, изоляция, долговечность.</li>
+              <li><b>Уровни изоляции</b> (не «виды COMMIT») — Read Uncommitted / Read Committed / Repeatable Read / Serializable. В PG default = RC; RU=RC. Схемы и примеры: <a href="#pgx-iso">PGX-ISO</a>.</li>
               <li><b>Транзакция</b> — пачка изменений «всё или ничего».</li>
               <li><b>Индекс</b> — «оглавление» для быстрого поиска (часто B-tree).</li>
               <li><b>План запроса / EXPLAIN</b> — как СУБД решила выполнить SQL (seq scan vs index…).</li>
@@ -5093,13 +5094,173 @@ Singleton  — один на корневой provider для этой реги�
           <div class="a">
             <p>Уже есть краткие <b>P1–P4</b>. Этот блок — «почему / когда / ловушка» с ассоциациями. Порядок повторения:</p>
             <ol>
-              <li><b>PGX1–PGX3</b> — изоляции и аномалии (самое каверзное).</li>
+              <li><b><a href="#pgx-iso">PGX-ISO</a></b> — четыре уровня «с нуля»: схемы + два окна psql + аномалии.</li>
+              <li><b>PGX1–PGX3</b> — сжатая таблица, when/why, write skew.</li>
               <li><b>PGV1–PGV3</b> — WAL, VACUUM/FULL, matview.</li>
               <li><b>SQLX1–SQLX3</b> — окна, JOIN’ы, EXPLAIN.</li>
               <li><b>SDX1</b> — салфетка на миллионы событий.</li>
               <li><b>NETW1 + NETX1 + OZQ1</b> — сеть, .NET, список каверз.</li>
             </ol>
             <p><b>Ассоциация:</b> MVCC = «библиотека с ксерокопиями страниц»: читатели не ждут писателей, но копий становится много → нужен уборщик (VACUUM).</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory fail start gloss kasp" id="pgx-iso">
+        <details open>
+          <summary>
+            <div class="n">PGX-ISO</div>
+            <div>
+              <div class="q">Четыре уровня изоляции Postgres: расшифровка, схемы, примеры</div>
+              <div class="tag">Read Committed · RR · Serializable</div>
+            </div>
+            <div class="src">«виды коммитов» = уровни изоляции TX</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Коротко (60–90 сек):</b> «Изоляция — насколько моя транзакция видит чужие незавершённые/параллельные изменения. В стандарте SQL четыре уровня: Read Uncommitted, Read Committed, Repeatable Read, Serializable. В PostgreSQL Read Uncommitted на деле = Read Committed (грязных чтений нет). Default — <b>Read Committed</b>: каждый SELECT берёт свежий снимок на команду. <b>Repeatable Read</b> — один снимок на всю TX с первого чтения: одна и та же строка не “прыгнет”, фантомов в PG тоже нет, но write skew возможен. <b>Serializable</b> — как будто транзакции шли по очереди; иначе abort <code>40001</code> и retry всей TX. На практике: RC + UNIQUE/locks на 90%; RR для согласованных отчётов; Serializable точечно на инвариант множества.»</p>
+            </div>
+
+            <h4>0. Сначала слова — что путают</h4>
+            <ul>
+              <li><b>COMMIT</b> — «зафиксировать» свою TX (изменения стали видны другим на их следующих снимках).</li>
+              <li><b>Уровень изоляции</b> — правила, <b>что ты видишь</b>, пока TX ещё открыта, и какие аномалии допускаются.</li>
+              <li>Не «четыре вида COMMIT», а <b>четыре уровня изоляции транзакций</b> (в PG реально отличимы три поведения).</li>
+            </ul>
+<pre><code>SET TRANSACTION ISOLATION LEVEL READ COMMITTED;      -- default
+SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+-- READ UNCOMMITTED в PG принимается, но работает как READ COMMITTED</code></pre>
+
+            <h4>1. Четыре аномалии (зачем уровни вообще)</h4>
+            <p>Уровни отличаются тем, <b>какие гонки между двумя сессиями ещё возможны</b>.</p>
+
+            <p><b>1) Dirty read</b> — прочитал чужой <b>незакоммиченный</b> черновик. Тот сделал ROLLBACK — ты видел «призрачные» данные.</p>
+<pre><code>Время →
+T1: BEGIN  UPDATE balance=0  … ещё не COMMIT
+T2:        SELECT balance → 0   ← dirty (в PG такого нет)
+T1:        ROLLBACK
+T2:        опирался на ложь</code></pre>
+
+            <p><b>2) Non-repeatable read</b> — два раза читаешь <b>одну и ту же строку</b> в одной TX — значения разные, потому что другой успел COMMIT UPDATE.</p>
+<pre><code>T1: BEGIN  SELECT price → 100
+T2:        UPDATE price=120; COMMIT
+T1:        SELECT price → 120   ← non-repeatable (типично для RC)</code></pre>
+
+            <p><b>3) Phantom read</b> — два раза SELECT по <b>условию</b> — разный <b>набор</b> строк (кто-то вставил/удалил подходящую и закоммитил).</p>
+<pre><code>T1: BEGIN  SELECT * FROM orders WHERE status='new'  → 3 строки
+T2:        INSERT … status='new'; COMMIT
+T1:        SELECT … WHERE status='new'              → 4 строки  ← phantom</code></pre>
+
+            <p><b>4) Serialization anomaly (write skew и др.)</b> — каждая TX по отдельности «логична», вместе ломают инвариант. Классика: два врача, нельзя оставить ночную смену пустой — оба читают «нас двое», оба уходят. Подробно → <a href="#pgx3">PGX3</a>.</p>
+
+            <h4>2. Таблица «что режет какой уровень» (PostgreSQL)</h4>
+            <table class="review-table">
+              <thead><tr><th>Уровень</th><th>Dirty</th><th>Non-repeatable</th><th>Phantom</th><th>Write skew</th><th>В PG</th></tr></thead>
+              <tbody>
+                <tr><td>Read Uncommitted</td><td>стандарт: да</td><td>да</td><td>да</td><td>да</td><td><b>= Read Committed</b></td></tr>
+                <tr><td>Read Committed</td><td>нет</td><td>да</td><td>да</td><td>да</td><td><b>default</b></td></tr>
+                <tr><td>Repeatable Read</td><td>нет</td><td>нет</td><td>нет*</td><td>да</td><td>снимок на TX</td></tr>
+                <tr><td>Serializable</td><td>нет</td><td>нет</td><td>нет</td><td>нет (или 40001)</td><td>SSI + retry</td></tr>
+              </tbody>
+            </table>
+            <p>*В стандарте SQL у RR фантомы ещё возможны; <b>PostgreSQL строже</b> — фантомов на RR нет. Не путай с MySQL/InnoDB.</p>
+
+            <h4>3. Read Uncommitted — «на бумаге четвёртый»</h4>
+            <p>В учебниках: можно читать чужие незакоммиченные строки. В PostgreSQL MVCC так устроен, что <b>грязных чтений нет</b>: написал <code>READ UNCOMMITTED</code> — получишь поведение <b>Read Committed</b>.</p>
+            <p><b>Фраза на собес:</b> «Формально уровень есть, практически в PG его нет отдельно.»</p>
+
+            <h4>4. Read Committed — default, снимок на команду</h4>
+            <p><b>За что отвечает:</b> ты никогда не видишь чужой черновик; но <b>каждый новый SQL-statement</b> может увидеть уже закоммиченное другими.</p>
+            <p><b>Как работает (схема):</b></p>
+<pre><code>TX T1 (RC)                         TX T2
+─────────────────────────────────────────────────────
+BEGIN
+SELECT id,bal FROM acc WHERE id=1
+  → снимок S1 на ЭТУ команду
+  → bal=100
+                                   BEGIN
+                                   UPDATE acc SET bal=80 WHERE id=1
+                                   COMMIT   ← теперь 80 видно миру
+SELECT id,bal FROM acc WHERE id=1
+  → новый снимок S2
+  → bal=80     ← non-repeatable — это ОК для RC
+COMMIT</code></pre>
+            <p><b>Ассоциация:</b> каждый SELECT — выглянул в окно заново. Между взглядами улица могла измениться.</p>
+            <p><b>Когда ок:</b> обычный API, заказ, outbox, короткий OLTP. Дешёвый, мало abort’ов.</p>
+            <p><b>Ловушка:</b> check-then-act без UNIQUE/lock («прочитал count=0 → вставил») — гонка. Лечится constraint’ом, не «повышением изоляции наобум».</p>
+
+            <h4>5. Repeatable Read — один снимок на транзакцию</h4>
+            <p><b>За что отвечает:</b> с <b>первого</b> чтения/записи в TX фиксируется снимок. Повторный SELECT той же строки и тот же предикат дают тот же мир (в PG — и без фантомов).</p>
+<pre><code>TX T1 (RR)                         TX T2
+─────────────────────────────────────────────────────
+BEGIN ISOLATION LEVEL REPEATABLE READ
+SELECT bal FROM acc WHERE id=1
+  → снимок SNAP на всю TX, bal=100
+                                   UPDATE … bal=80; COMMIT
+SELECT bal FROM acc WHERE id=1
+  → всё ещё 100   ← non-repeatable закрыт
+SELECT * FROM acc WHERE bal &gt; 50
+  → тот же набор, что в SNAP
+  → новая строка T2 с bal=90, если вставили после SNAP, НЕ видна
+COMMIT
+-- после COMMIT следующий BEGIN уже увидит 80</code></pre>
+            <p><b>Ассоциация:</b> в начале разговора закрыли шторы — пока говорите, «улица за окном» для вас замерла. Вышли из комнаты (COMMIT) — снова актуальный мир.</p>
+            <p><b>Нюанс PG:</b> если T1 попытается <b>UPDATE ту же строку</b>, которую T2 уже закоммитил после SNAP, T1 может получить ошибку сериализации / конфликт — нужен retry. Чистое чтение обычно спокойно.</p>
+            <p><b>Когда ок:</b> отчёт «согласованный срез», выгрузка, длинное read-only сравнение. <b>Не</b> спасает write skew (два апдейта <i>разных</i> строк).</p>
+
+            <h4>6. Serializable — «как будто по очереди»</h4>
+            <p><b>За что отвечает:</b> результат успешных TX должен быть объясним <b>какой-то последовательностью</b> (T1 целиком, потом T2 или наоборот). Если параллельный план мог бы дать «невозможную» историю — Postgres abort’ит одну TX: <code>SQLSTATE 40001</code> / serialization_failure.</p>
+<pre><code>Инвариант: нельзя выключить оба ключа (минимум один active).
+
+T1 (SERIALIZABLE)              T2 (SERIALIZABLE)
+BEGIN                          BEGIN
+SELECT active FROM keys        SELECT active FROM keys
+  → A=on, B=on                   → A=on, B=on
+UPDATE A → off                 UPDATE B → off
+COMMIT (?)                     COMMIT (?)
+        ↘ один из COMMIT получит 40001
+          (иначе оба off — write skew)</code></pre>
+            <p><b>Как жить с этим в коде:</b> обернуть бизнес-TX в цикл retry (лимит + backoff): при 40001 — <b>заново</b> BEGIN, чтения, решение, COMMIT. Не ретраить один UPDATE вслепую. Внешние эффекты (HTTP, push) — только после успешного COMMIT (outbox).</p>
+            <p><b>Ассоциация:</b> RR — замершая фотография комнаты. Serializable — ещё и полиция: «эту комбинацию действий нельзя было выполнить параллельно» → пересними весь дубль.</p>
+            <p><b>Когда ок:</b> инвариант на <b>наборе</b> строк, который трудно выразить одним UNIQUE. Цена — abort rate и обязательный retry у <b>всех</b> писателей протокола.</p>
+
+            <h4>7. Одна картинка «что видит читатель»</h4>
+<pre><code>        чужой COMMIT посреди твоей TX
+                    │
+   RU (в PG=RC)     │    RC              RR              Serializable
+   ─────────────    │    ──────────      ──────────      ──────────────
+   не видит dirty   │    новый SELECT    мир SNAP       SNAP + запрет
+   (=RC)            │    может увидеть   заморожен      опасных планов
+                    │    чужой COMMIT    до твоего      (иначе 40001)
+                    │                    COMMIT</code></pre>
+
+            <h4>8. Мини-лаба двумя окнами psql</h4>
+<pre><code>-- оба окна:  CREATE TABLE acc(id int PRIMARY KEY, bal int);
+--            INSERT INTO acc VALUES (1, 100);
+
+-- === RC: non-repeatable ===
+-- W1: BEGIN;                          -- default RC
+-- W1: SELECT bal FROM acc WHERE id=1; -- 100
+-- W2: BEGIN; UPDATE acc SET bal=80 WHERE id=1; COMMIT;
+-- W1: SELECT bal FROM acc WHERE id=1; -- 80
+-- W1: COMMIT;
+
+-- === RR: та же строка стабильна ===
+-- W1: BEGIN ISOLATION LEVEL REPEATABLE READ;
+-- W1: SELECT bal FROM acc WHERE id=1; -- 100
+-- W2: UPDATE acc SET bal=80 WHERE id=1; COMMIT;
+-- W1: SELECT bal FROM acc WHERE id=1; -- всё ещё 100
+-- W1: COMMIT;</code></pre>
+
+            <h4>9. Что выбрать на практике (шпаргалка)</h4>
+            <ol>
+              <li>Короткий API / заказ / outbox → <b>Read Committed</b> + UNIQUE / <code>ON CONFLICT</code> / точечный <code>FOR UPDATE</code>.</li>
+              <li>Согласованный отчёт / снимок данных → <b>Repeatable Read</b> (часто read-only).</li>
+              <li>Инвариант множества строк без удобного lock → <b>Serializable</b> + retry 40001.</li>
+              <li>Не лечить дубль вставки «повышением изоляции» — сначала constraint.</li>
+            </ol>
+            <p>Сжатая таблица: <a href="#pgx1">PGX1</a>. Когда какой уровень: <a href="#pgx2">PGX2</a>. Write skew разбор: <a href="#pgx3">PGX3</a>.</p>
           </div>
         </details>
       </article>
@@ -5116,7 +5277,7 @@ Singleton  — один на корневой provider для этой реги�
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Ядро:</b> в PostgreSQL реализованы три уровня. <code>READ UNCOMMITTED</code> = <code>READ COMMITTED</code>. Default — Read Committed. Snapshot у RC — на <b>команду</b>; у RR/Serializable — на <b>первую</b> query/DML транзакции.</p>
+              <p><b>Ядро:</b> в PostgreSQL реализованы три уровня. <code>READ UNCOMMITTED</code> = <code>READ COMMITTED</code>. Default — Read Committed. Snapshot у RC — на <b>команду</b>; у RR/Serializable — на <b>первую</b> query/DML транзакции. Разжёвано со схемами: <a href="#pgx-iso">PGX-ISO</a>.</p>
               <p><b>Пример-ассоциация:</b> RC — «каждый SELECT как новый взгляд в окно». RR — «закрыли шторы в начале разговора: снаружи мир замер». Serializable — «ещё и полиция следит, чтобы история комнаты могла случиться по очереди».</p>
             </div>
             <table class="review-table">
@@ -6374,7 +6535,7 @@ SortedSet                 Contains               O(log n) + порядок</code
             <ul>
               <li>Реляционные vs документ/KV/колоночные — когда что.</li>
               <li>План запроса / индексы / EXPLAIN → <a href="#sqlx3">SQLX3</a>, <a href="#P1">P1</a>.</li>
-              <li>Транзакции / изоляции → <a href="#pgx1">PGX1–3</a>.</li>
+              <li>Транзакции / изоляции → <a href="#pgx-iso">PGX-ISO</a>, <a href="#pgx1">PGX1–3</a>.</li>
               <li>VACUUM/WAL → <a href="#pgv1">PGV1–2</a>.</li>
               <li>Очереди: Kafka vs Rabbit → OX/P5–P6; гарантии, partitions, outbox.</li>
             </ul>
