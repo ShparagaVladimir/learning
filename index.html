@@ -396,7 +396,8 @@
               <li><a href="#ofail5"><b>OF5. Время жизни в DI</b></a> — «не совсем полный»</li>
             </ol>
             <p>Открой каждую → прочитай «Ядро / Пример / Caveat» → закрой экран → скажи ответ вслух без подсказки.</p>
-            <p>Дальше по желанию: <a href="#ofail6">OF6</a> структуры+Big O · <a href="#ofail7">OF7</a> потоки · <a href="#oprep">OPREP</a> карта всего чеклиста Ozon.</p>
+            <p>Частый вопрос Ozon: <a href="#ofail-list"><b>OF-L — рост List при 11-м элементе</b></a> (полный разбор памяти).</p>
+            <p>Дальше: <a href="#ofail6">OF6</a> структуры+Big O · <a href="#ofail7">OF7</a> потоки · <a href="#oprep">OPREP</a>.</p>
           </div>
         </details>
       </article>
@@ -5512,7 +5513,105 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
         </details>
       </article>
 
-            <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail1">
+      
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start gloss kasp" id="ofail-list">
+        <details open>
+          <summary>
+            <div class="n">OF-L</div>
+            <div>
+              <div class="q">List с capacity 10: что будет при Add 11-го элемента (под капотом)</div>
+              <div class="tag">List&lt;T&gt; · память</div>
+            </div>
+            <div class="src">вопрос с Ozon · полный разбор</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Коротко для собеса (60–90 сек):</b> «У <code>List&lt;T&gt;</code> внутри обычный массив <code>T[]</code>, плюс поля Count и Capacity. Capacity — длина массива, Count — сколько элементов логически занято. Если создали <code>new List&lt;T&gt;(10)</code>, массив на 10 ячеек уже выделен в куче. Первые 10 Add только пишут в массив и увеличивают Count — без новых аллокаций. На 11-м Add места нет: выделяется <b>новый</b> массив большего размера (обычно удвоение: 10→20), элементы копируются из старого в новый, список переключает ссылку на новый массив, Count становится 11. Старый массив остаётся без ссылок и потом забирает GC. Amortized стоимость Add — O(1), редкий рост — O(n) на копирование.»</p>
+            </div>
+
+            <h4>1. Что такое List на самом деле</h4>
+            <p><code>List&lt;T&gt;</code> — <b>не</b> связный список узлов. Это обёртка над <b>массивом</b> в managed heap:</p>
+<pre><code>List&lt;T&gt;
+  _items: T[]     // буфер в куче
+  _size:  int     // Count — сколько элементов «живо»
+  _version: int   // для детекта изменений во время foreach</code></pre>
+            <p><b>Count</b> — сколько элементов ты «положил». <b>Capacity</b> — сколько ячеек физически выделено в <code>_items.Length</code>. Всегда <code>Count ≤ Capacity</code>.</p>
+            <p><b>Ассоциация:</b> List — коробка с пронумерованными отделениями (массив). Count — сколько отделений занято вещами. Capacity — сколько отделений в коробке вообще. Когда вещи не влезают — покупают коробку побольше и перекладывают.</p>
+
+            <h4>2. Два разных «объявили 10»</h4>
+            <ul>
+              <li><code>new List&lt;int&gt;(10)</code> — сразу Capacity = 10, Count = 0. Массив на 10 int уже в куче (для value type int элементы лежат <b>прямо в массиве</b>, без отдельных объектов на каждый int).</li>
+              <li><code>new List&lt;int&gt; { 0,1,...,9 }</code> или 10 раз Add — Count = 10; Capacity ≥ 10 (зависит от пути роста: часто 16, если росли с нуля удвоением от 4).</li>
+            </ul>
+            <p>На собесе уточни: «capacity 10» или «уже 10 элементов». Ниже — классика: <b>capacity заранее 10, добавляем 11-й</b>.</p>
+
+            <h4>3. Add, пока Count &lt; Capacity (элементы 1…10)</h4>
+<pre><code>var list = new List&lt;int&gt;(10); // _items = new int[10], _size = 0
+
+list.Add(42);
+// псевдокод:
+// _items[_size] = 42;
+// _size++;
+// _version++;</code></pre>
+            <p>Никакой новой кучи под «расширение списка» нет: пишешь в уже выделенный массив. Это O(1), без копирования буфера.</p>
+<pre><code>После 10 Add:
+Count = 10, Capacity = 10
+_items: [a0 a1 a2 a3 a4 a5 a6 a7 a8 a9]   // массив длины 10, заполнен</code></pre>
+
+            <h4>4. Add 11-го — рост буфера (самое важное)</h4>
+            <p>Места нет (<code>_size == _items.Length</code>). Вызывается внутренняя логика роста (в духе <code>Grow</code> / <code>EnsureCapacity</code>):</p>
+            <ol>
+              <li>Вычислить новую ёмкость. В современном .NET для роста обычно берут <b>max(текущая×2, нужный минимум)</b>, с защитой от переполнения и с верхним пределом длины массива. Из 10 часто получают <b>20</b>.</li>
+              <li><code>var newItems = new T[newCapacity]</code> — <b>новая аллокация в managed heap</b>.</li>
+              <li><code>Array.Copy(_items, newItems, _size)</code> — копируют 10 элементов со старого массива в новый (для int — просто копирование блоков памяти значений).</li>
+              <li><code>_items = newItems</code> — список теперь смотрит на новый массив.</li>
+              <li>Пишут 11-й элемент в <code>_items[10]</code>, <code>_size = 11</code>.</li>
+            </ol>
+<pre><code>До Add #11:     _items ──► [##########] length 10     (в куче)
+После роста:    _items ──► [##########.....] length 20 (новый массив в куче)
+                старый ──► [##########]              больше никем не держится
+                                                     → кандидат на GC
+
+Count=11, Capacity=20
+Ячейки 11..19 — default(T) (для int это 0), но Count=11, снаружи их «нет»</code></pre>
+
+            <h4>5. Что с памятью и GC</h4>
+            <ul>
+              <li><b>Пик памяти на мгновение:</b> пока идёт Copy, живы и старый, и новый массив ≈ 10 + 20 ячеек (для int — маленько; для больших T или огромных списков — заметно).</li>
+              <li>После присвоения <code>_items</code> старый массив <b>недостижим</b> → на следующей сборке GC его заберёт. Это не «утечка», это штатный рост.</li>
+              <li>Если <code>List&lt;byte&gt;</code> / крупные структуры — копирование дороже; если <code>List&lt;MyClass&gt;</code> — в массиве лежат <b>ссылки</b>, копируют ссылки, не сами объекты.</li>
+              <li>Удвоение нужно, чтобы редкие копирования давали <b>амортизированное O(1)</b> на Add: сумма копий 1+2+4+…+n ≈ O(n) на n добавлений.</li>
+            </ul>
+
+            <h4>6. Как начать с нуля (если не задавали capacity)</h4>
+            <p>Пустой <code>new List&lt;T&gt;()</code> часто стартует с <b>пустого массива нулевой длины</b> (общий empty). Первый Add выделяет небольшой стартовый буфер (исторически часто 4), дальше удвоение: 4→8→16→32… Поэтому после ровно 10 Add без начальной ёмкости Capacity часто <b>16</b>, не 10.</p>
+
+            <h4>7. Что ещё спросят рядом</h4>
+            <ul>
+              <li><code>EnsureCapacity(100)</code> / конструктор с capacity — заранее выделить, чтобы не копировать много раз в цикле.</li>
+              <li><code>TrimExcess()</code> — урезать массив ближе к Count (новая аллокация меньше + copy), если временно раздули.</li>
+              <li><code>Insert(0, x)</code> — сдвиг элементов, O(n), рост буфера тот же принцип.</li>
+              <li>Потокобезопасность: обычный List <b>не</b> thread-safe; параллельный Add — порча Count/массива.</li>
+              <li><code>foreach</code> во время Add — Incremental <code>_version</code> → часто InvalidOperationException.</li>
+            </ul>
+
+            <h4>8. Мини-код «как будто внутри»</h4>
+<pre><code>void Add(T item) {
+    if (_size == _items.Length) {
+        int newCap = _items.Length == 0 ? 4 : _items.Length * 2;
+        // в реальности ещё max(newCap, _size+1) и проверки переполнения
+        T[] arr = new T[newCap];
+        Array.Copy(_items, arr, _size);
+        _items = arr;
+    }
+    _items[_size++] = item;
+}</code></pre>
+            <p><b>Итог одной фразой:</b> 11-й элемент не «втискивается в те же 10 ячеек» — список выделяет больший массив, копирует старое, пишет новое; старый буфер отдаёт GC.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail1">
         <details>
           <summary>
             <div class="n">OF1</div>
