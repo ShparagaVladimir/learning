@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kaspersky Lab — воркбук к собеседованию</title>
+  <title>Воркбук к собеседованию — Senior / TL .NET</title>
   <style>
     :root {
       --bg: #0f1419;
@@ -212,6 +212,23 @@
     }
     footer a { color: var(--accent); }
     .hidden { display: none !important; }
+    .review-table-wrap { overflow-x: auto; }
+    .review-table { width: 100%; border-collapse: collapse; }
+    .review-table caption { text-align: left; padding-bottom: 8px; }
+    .review-table th, .review-table td {
+      padding: 8px;
+      border: 1px solid var(--answer-border);
+      vertical-align: top;
+      text-align: left;
+    }
+    .review-table thead th { background: var(--panel2); }
+    .review-table th[scope="row"] { min-width: 7em; }
+    .review-table .risk { white-space: nowrap; font-weight: 700; }
+    .review-table pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .review-table td:last-child { min-width: 24em; }
+    .review-table pre code { border: 0; padding: 0; background: none; font-size: inherit; }
+    .review-sources a { color: inherit; }
+    section[data-section^="review"] .n { min-width: 40px; }
 
     @media (max-width: 640px) {
       .wrap { padding: 12px 10px 64px; }
@@ -235,17 +252,22 @@
       .a { color: #111; background: #f4f4f4; border-color: #bbb; }
       details[open] summary, details summary { color: #111; }
       .card { break-inside: avoid; }
+      .review-table-card { break-inside: auto; }
+      .review-table tr { break-inside: avoid; }
+      .review-table thead th, .review-table pre { color: #111; background: #fff; }
+      .review-table td:last-child { min-width: 0; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <h1>Воркбук: собеседование в «Лабораторию Касперского»</h1>
+      <h1>Воркбук: собеседование Senior / Tech Lead .NET</h1>
       <p class="sub">
-        Цель: <b>Developer C# · Expert Systems Infrastructure</b>
+        Ozon и Альфа: <b>техническое peer-review, hard follow-up и чек-листы</b> — кнопка «Peer-review .NET».
+        Лаборатория Касперского: <b>Developer C# · Expert Systems Infrastructure</b>
         (<a href="https://careers.kaspersky.ru/vacancy/26138" style="color:var(--accent)">vacancy/26138</a>).
-        Ниже — приоритетный блок под эту роль + общий банк (ShadowHint, Hacker.pdf, Xakep).
+        Ниже — блок под эту роль и общий банк (ShadowHint, Hacker.pdf, Xakep).
       </p>
       <div class="meta">
         <span class="chip"><b>Стек вакансии</b> C# · MSSQL · Git · data pipelines</span>
@@ -260,7 +282,7 @@
     </header>
 
     <div class="toolbar">
-      <input id="search" type="search" placeholder="Поиск по вопросам и ответам…">
+      <input id="search" type="search" aria-label="Поиск по вопросам и ответам" placeholder="Поиск по вопросам и ответам…">
       <div class="filters" id="filters">
         <button data-filter="all">Все</button>
         <button data-filter="v26138">★ Под 26138</button>
@@ -289,12 +311,265 @@
         <button data-filter="algos">Алгоритмы</button>
         <button data-filter="tl">Тимлид</button>
         <button data-filter="alfa">★ Альфа TechLead</button>
+        <button data-filter="review">Peer-review .NET</button>
       </div>
       <div class="actions">
         <button id="expandAll" type="button">Открыть всё</button>
         <button id="collapseAll" type="button">Свернуть</button>
       </div>
     </div>
+
+    <section data-section="review" id="peer-review">
+      <h2>Технический peer-review · Senior / TL .NET <span>таблица правок · 10 карточек · 2 чек-листа</span></h2>
+      <article class="card review-table-card" data-tags="review senior tl">
+        <details open>
+          <summary>
+            <div class="n">PR</div>
+            <div><div class="q">Таблица технических замечаний и точных замен</div><div class="tag">GC · lock/await · DI · outbox · PostgreSQL · Kafka · K8s · CMS</div></div>
+            <div class="src">peer-review · Ozon / Альфа</div>
+          </summary>
+          <div class="a">
+            <p><b>Как читать:</b> фрагмент в последней колонке можно копировать в HTML вместо спорного тезиса. <b>high</b> — риск потери данных, повтора операции, отказа или неверной приёмки; <b>med</b> — переобещанная гарантия либо слабая диагностика; <b>low</b> — неточность терминов. <code>OX.12</code> соответствует карточке <code>OX12</code>. В follow-up фрагменты показывают критический участок; <code>:name</code> в SQL обозначает параметр клиента.</p>
+            <div class="review-table-wrap" role="region" aria-label="Замечания и готовые HTML-фрагменты" tabindex="0">
+              <table class="review-table">
+                <caption>Section / ID → проблема → риск → точная HTML-замена</caption>
+                <thead>
+                  <tr><th scope="col">Section / ID</th><th scope="col">Проблема</th><th scope="col">Риск</th><th scope="col">Точный HTML-фрагмент</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">GC · T10 / S13 / OX.10</th><td>«Когда ссылок нет» путает достижимость с подсчётом ссылок; RSS не измеряет объём живых объектов.</td><td class="risk">med</td><td><pre><code>&lt;p&gt;GC трассирует ссылки от корней. Цикл без пути от корней не удерживает сам себя; статический издатель может удерживать подписчика через делегат. После сборки место может остаться в куче для повторного использования; высокий RSS сам по себе не доказывает утечку.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">GC · T10 / OX.10</th><td>«Mark and compact» не описывает все кучи и сборки; закрепить уже созданный буфер — не значит перенести его в POH.</td><td class="risk">low</td><td><pre><code>&lt;p&gt;По умолчанию объект размером от 85 000 байт (целиком, не только payload) попадает в LOH; её собирают с Gen2 и обычно не уплотняют. POH — для объектов, выделенных там как закреплённые; pin существующего объекта его не переносит. Background GC не убирает все паузы.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">GC · OX.10</th><td>Финализатор не заменяет Dispose; отсутствие Dispose не всегда означает утечку управляемой памяти.</td><td class="risk">med</td><td><pre><code>&lt;p&gt;GC не вызывает Dispose: ресурс освобождаем явно, например через using. Недостижимый объект, ожидающий финализации, переживает обнаружившую его сборку; время вызова финализатора не гарантировано. Для владения нативным дескриптором предпочти SafeHandle.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Sync · OS9 / OD4 / OX.12 / S6–S7</th><td><code>await</code> в <code>lock</code> — ошибка компиляции; C# 13 различает Monitor и <code>System.Threading.Lock</code>.</td><td class="risk">med</td><td><pre><code>&lt;p&gt;Await внутри lock запрещён (CS1996). В C# 13 / .NET 9 lock над статическим типом System.Threading.Lock использует EnterScope и запрещён прямо в async-методе (CS9217), даже без await в теле. Для обычного object используется Monitor; приведение Lock к object переключает механизм, а не сохраняет ту же блокировку. Ручной Monitor.Enter через await небезопасен: Exit с другого потока бросит SynchronizationLockException.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Sync · OX.12 / OX.13</th><td>Быстрый путь может прочитать несогласованные поля токена. Release при отмене ожидания добавит лишнее разрешение либо выбросит исключение.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Токен и срок читаем одним неизменяемым снимком, опубликованным через Volatile.Write и прочитанным через Volatile.Read, либо читаем оба поля под тем же gate. Release вызываем только после успешного WaitAsync (для overload с timeout — результат true). Gate с одним разрешением не реентерабелен и работает только внутри процесса.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">DI · S15 / OX.14 / A4 / AX6</th><td>Scoped не означает «на HTTP-запрос» повсюду. Scope не делает DbContext потокобезопасным.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Встроенный DI: transient — экземпляр на разрешение, scoped — на scope (обычно один HTTP-запрос), singleton — на корневой provider. ValidateScopes отклоняет несовместимый граф; без проверки scoped из root живёт до dispose provider. В воркере — отдельный scope или DbContext на независимую параллельную единицу работы; контекст из IDbContextFactory освобождает вызывающий код.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">DI · S15 / OX.14</th><td>«Singleton только от singleton» слишком категорично; ValidateOnBuild не исполняет фабрики.</td><td class="risk">med</td><td><pre><code>&lt;p&gt;Singleton может захватить transient, но тот разделит его фактическое время жизни и обязан выдерживать совместное использование. Disposable transient из root удерживает контейнер до dispose. ValidateScopes проверяет границы scope, ValidateOnBuild — известные графы; фабрики и закрытые варианты open generic проверяй отдельными тестами.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Outbox · OS9 / OD5 / AX7 / OX.15</th><td>Атомарность только между бизнес-записью и намерением отправить, не между БД и брокером. ACK брокера и статус отправки не атомарны.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Локальная транзакция БД атомарно сохраняет бизнес-изменение и outbox. Relay публикует после коммита и отмечает отправку после ACK. Падение между ACK и отметкой вызывает повтор с тем же message_id; доставка at-least-once при работающих ретраях и сохранении записи. Inbox и бизнес-эффект коммитятся вместе; offset подтверждается после коммита.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Outbox · OX.15</th><td>Комментарий «дубль — пропустить UPDATE» не управляет SQL. Простой UPSERT также не идемпотентен, если инкрементирует или затирает более новую версию.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;INSERT INTO inbox … ON CONFLICT DO NOTHING RETURNING message_id выполняем в той же транзакции, что бизнес-эффект. Только возвращённая строка разрешает эффект; если он не применился, откатываем inbox. Ключ dedup — (consumer_name, message_id); очистка inbox должна учитывать горизонт replay.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Outbox · OX.15 / AX7</th><td>SKIP LOCKED не выдаёт строгий FIFO; сеть под блокировками удлиняет транзакцию. Истёкший lease не отзывает уже начатую публикацию.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;SKIP LOCKED — отбор доступных строк очереди, не глобальный порядок. При медленной сети выдели короткую транзакцию claim с lease и токеном владельца; другая транзакция отмечает отправку только по этому токену. Старый worker всё ещё может опубликовать дубликат; сохраняй message_id и явно обеспечивай порядок по агрегату, если он нужен.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Outbox · A5 / AD5 / AX7–AX8</th><td>HTTP timeout не говорит, что партнёр не применил операцию; транспортный ACK не равен бизнес-приёмке.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Timeout оставляет исход Unknown. Повторяем только с тем же ключом в пределах контракта дедупликации партнёра; иначе сверяем исход до повторной отправки. Проверенный callback, inbox и допустимый бизнес-переход фиксируем атомарно; поздний транспортный ACK не переписывает Accepted или Rejected.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">PostgreSQL · A6 / P4</th><td>«Снимок на транзакцию» не объясняет write skew; 40001 не ограничен Serializable.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Read Committed даёт обычному SELECT снимок на начало команды. В PostgreSQL Read Uncommitted работает как Read Committed. В Repeatable Read снимок берётся на первой команде чтения или записи: фантомов нет, но write skew возможен. При 40001 (возможен и в Repeatable Read при конфликте записи) повтори всю транзакцию с чтениями и решениями; внешние эффекты вынеси из retry.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">PostgreSQL · A5 / AD3 / AX6</th><td>FOR UPDATE блокирует существующие строки, не «будущий ключ»; <code>AnyAsync</code> не берёт row lock. Невнятный состав unique-ключа допускает дубль.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Инвариант «один раз» обеспечь UNIQUE по бизнес-ключу с NOT NULL; бизнес-дата вычисляется в согласованной зоне. SELECT … FOR UPDATE блокирует найденный агрегат до конца транзакции, только если реально выполнен в этой транзакции. При пустом результате row lock отсутствует; первое создание арбитрирует INSERT … ON CONFLICT.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">PostgreSQL · AX6 / AD3</th><td>DO NOTHING не возвращает существующую запись. В Read Committed конфликтующая запись может отсутствовать в снимке того же statement.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Используй INSERT … ON CONFLICT (…) DO NOTHING RETURNING id; если строка не вернулась, обычным SELECT отдельной командой в Read Committed прочитай победителя и сравни fingerprint запроса. Не рассчитывай увидеть конфликтующую строку в том же statement; оговори retry, если продукт допускает одновременное удаление.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Kafka · T3 / P5 / OX.17</th><td>Партиция — граница порядка лога, не внешних эффектов. После изменения числа партиций ключ может переехать.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;В обычной подписке группы partition назначена не более чем одному участнику; для 2 партиций и 3 одинаковых подписчиков минимум один без назначения. Порядок лога — по offset внутри partition. При изменении partitioner или числа партиций новые записи того же ключа могут попасть в другую partition; порядок эффектов обеспечивает обработчик.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Kafka · P6 / OX.17</th><td>Offset — не «последний завершившийся». Коммит за дырой теряет незавершённое сообщение при restart / rebalance.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Сохраняй позицию возобновления на каждую partition только после устойчивого успеха полученного префикса, включая доставку в DLQ, если ею закрываешь ошибку. Порядок — по полученным записям, не по предполагаемым подряд идущим числам. В Confluent.Kafka StoreOffset сохраняет локальную позицию для последующего commit; сам по себе это не commit брокеру.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">Kafka · P6 / OX.15 / OX.17</th><td>Idempotent producer не дедуплицирует повторный бизнес-вызов; <code>acks=all</code> не значит «все физические реплики».</td><td class="risk">med</td><td><pre><code>&lt;p&gt;Idempotent producer устраняет дубли собственных ретраев в своей сессии, не повторные вызовы приложения. Acks=all ждёт ISR, а min.insync.replicas задаёт нижнюю границу для такой записи. Для Kafka→Kafka выходные записи и входные offsets явно включают в одну транзакцию; читатели транзакционных записей используют read_committed. PostgreSQL и HTTP в эту транзакцию не входят.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">K8s · A8 / A20 / AD5 / AX8</th><td>Readiness не рестартует и не останавливает Kafka consumer. Общая зависимость в liveness может вызвать каскад рестартов.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Startup до успеха откладывает liveness и readiness; после failureThreshold последовательных неудач startup/liveness kubelet останавливает контейнер и применяет restart policy. Readiness false исключает Pod из обычной маршрутизации Service, но не закрывает существующие соединения и не останавливает consumer. Liveness — когда рестарт исправит состояние; readiness — способен ли Pod выполнить входной контракт.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">CSP · A2 / A18 / AD1 / AD5 / AX1</th><td>Версии .NET и лицензии зависят от поставки; silent не гарантирует доступ к ключу без GUI.</td><td class="risk">med</td><td><pre><code>&lt;p&gt;Для LibCore сверяем .NET, ОС/архитектуру, CSP, тип ключа, права процесса и условия лицензий по матрице вендора. Silent запрашивает операцию без интерактивного UI, но не предоставляет PIN или права. Неинтерактивный доступ проверяем под тем же пользователем и в том же окружении; ключ и PIN не храним в образе или логах.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">CMS · A2–A3 / A17 / AD1–AD2 / AX3–AX4</th><td>Канонизация не универсальна; signingTime и CMSAlgorithmProtection не обязательны для произвольного CMS.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Для detached CMS проверяем ровно подписанные байты. Канонизируем только по спецификации; для архива сохраняем байты. При eContentType, отличном от id-data, signedAttrs обязательны; если они есть в основном SignerInfo, в них нужны content-type и message-digest. Прочие атрибуты, CMS/CAdES, алгоритмы и транспортное кодирование задаёт профиль.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">CMS · A3 / A17 / AD2 / AX2 / AX4</th><td>Валидные байты, доверие, полномочия и бизнес-решение — разные проверки. Неизвестный отзыв не равен успешной проверке.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;CheckSignature(true) не устанавливает доверие к подписанту. Отдельно проверяем профиль, цепочку, отзыв, полномочия и бизнес-политику. Signing-time заявил подписант; доверенный токен TSA с проверенным imprint доказывает существование штампуемого объекта не позднее этого времени, а не точное время подписания. Недостаточно доказательств — Indeterminate, не Valid.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">CMS · A16 / AX2</th><td>Вид ЭП не доказывает полномочия; bool смешивает отказ с нехваткой доказательств.</td><td class="risk">med</td><td><pre><code>&lt;p&gt;Применимость вида ЭП и необходимость МЧД определяют закон, роль и правила обмена. МЧД подтверждает полномочия представителя в заданных пределах, но не меняет вид ЭП. В аудите различаем Valid, Invalid и Indeterminate по каждой проверке и сохраняем версию политики.&lt;/p&gt;</code></pre></td></tr>
+                  <tr><th scope="row">CMS · AD1 / AX3 / AX5</th><td>UNIQUE не мешает дважды вызвать signer; digest сам по себе не идентифицирует команду. Для verify не нужен старый закрытый ключ.</td><td class="risk">high</td><td><pre><code>&lt;p&gt;Повтор команды с тем же fingerprint возвращает сохранённый CMS. Fingerprint связывает операцию, версию документа и байты, профиль и выбранную версию ключа. Атомарно фиксируем выигравший артефакт (либо ссылку на неизменяемый blob), статус и outbox. Для проверки истории сохраняем публичный сертификат, цепочку и доказательства, а не старый закрытый ключ.&lt;/p&gt;</code></pre></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="review-sources"><b>Первоисточники:</b>
+              Microsoft: <a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals">GC</a>, <a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/large-object-heap">LOH</a>, <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock">lock</a>, <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/lock-semantics">CS9217</a>, <a href="https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines">DI</a>, <a href="https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/">DbContext</a> ·
+              PostgreSQL: <a href="https://www.postgresql.org/docs/current/transaction-iso.html">изоляция</a>, <a href="https://www.postgresql.org/docs/current/explicit-locking.html">блокировки</a>, <a href="https://www.postgresql.org/docs/current/sql-select.html">SELECT / SKIP LOCKED</a>, <a href="https://www.postgresql.org/docs/current/sql-insert.html">INSERT</a> ·
+              <a href="https://kafka.apache.org/documentation/">Kafka</a>, <a href="https://docs.confluent.io/kafka-clients/dotnet/current/overview.html">Confluent.Kafka</a> ·
+              <a href="https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/">Kubernetes probes</a> ·
+              <a href="https://dss.cryptopro.ru/libcore/reference/CryptoPro.Security.Cryptography.Pkcs.CpSignedCms.html">КриптоПро LibCore API</a>, <a href="https://www.rfc-editor.org/rfc/rfc5652.html">RFC 5652 (CMS)</a>, <a href="https://www.rfc-editor.org/rfc/rfc3161.html">RFC 3161 (TSP)</a>. Профили конкретных банков и лицензирование сверяются отдельно по договору и версии продукта.
+            </p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <section data-section="review-ozon">
+      <h2>Ozon · новые hard follow-up <span>5 вопросов · модели ответа на 1–3 минуты</span></h2>
+      <article class="card" data-tags="review ozon ozonhr senior tl csharp" id="opr1">
+        <details>
+          <summary><div class="n">OPR1</div><div><div class="q">На нагрузке p99 скачет, а после падения RPS RSS не вернулся. Это утечка?</div><div class="tag">GC · OX.10</div></div><div class="src">hard · диагностика</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Одного RSS мало: это резидентные страницы процесса, а не только живые managed-объекты; часть страниц кучи может остаться резидентной для повторного использования. Сопоставлю p99 с паузами GC, темпом аллокаций, полной сборкой, объёмом живых объектов после неё и памятью контейнера относительно лимита. Если растут живые объекты, сравню два снимка одинаковой фазы и пройду от растущего типа к корню: статический кэш, очередь, подписка или pin. Если живой объём стабилен, сравню committed managed heap и фрагментацию, затем нативные аллокации и mappings. Гипотезу проверю повтором того же профиля нагрузки после изменения.</p>
+            <p><b>Код:</b> фрагмент обработки большого потока без временного массива на каждый кусок; consumer не удерживает память после <code>HandleAsync</code>.</p>
+<pre><code>byte[] buf = ArrayPool&lt;byte&gt;.Shared.Rent(64 * 1024);
+try {
+    int n;
+    while ((n = await stream.ReadAsync(buf.AsMemory(0, 64 * 1024), ct)) != 0)
+        await HandleAsync(buf.AsMemory(0, n), ct);
+} finally {
+    buf.AsSpan().Clear(); // если требуется очистить чувствительные данные до возврата
+    ArrayPool&lt;byte&gt;.Shared.Return(buf);
+}</code></pre>
+            <p><b>Антипаттерн:</b> лечить высокий RSS вызовом <code>GC.Collect()</code> после каждого запроса или возвращать массив в пул до окончания работы с ним.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review ozon ozonhr senior tl csharp sync" id="opr2">
+        <details>
+          <summary><div class="n">OPR2</div><div><div class="q">Два запроса обновляют токен. Один отменён в очереди. Кто отпускает semaphore?</div><div class="tag">async · OX.12–13</div></div><div class="src">hard · конкурентность</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Отмена ожидания или timeout с <code>false</code> не получает разрешение; после успешного захвата нужен ровно один <code>Release</code>, даже при исключении. Вошедший waiter перечитывает снимок: иначе каждый обновит токен по очереди. Fast path читает один неизменяемый снимок через <code>Volatile</code>; <code>refreshSkew</code> оставляет запас до истечения токена. Пример привязывает refresh к захватившему вызову; если refresh должен пережить отмену этого клиента, разделяю общую задачу с собственным deadline и отменяемые ожидания клиентов. Gate действует только в границах своего экземпляра.</p>
+<pre><code>var current = Volatile.Read(ref _tokenSnapshot);
+if (current is not null &amp;&amp; current.ExpiresAt &gt; clock.UtcNow + refreshSkew) return current;
+
+if (!await gate.WaitAsync(TimeSpan.FromMilliseconds(300), ct))
+    throw new TimeoutException("Token gate is busy");
+try {
+    current = Volatile.Read(ref _tokenSnapshot);
+    if (current is not null &amp;&amp; current.ExpiresAt &gt; clock.UtcNow + refreshSkew) return current;
+    var fresh = await RefreshAsync(ct); // immutable token + expiry
+    Volatile.Write(ref _tokenSnapshot, fresh);
+    return fresh;
+} finally { gate.Release(); }</code></pre>
+            <p><b>Антипаттерн:</b> ставить <code>WaitAsync</code> внутрь <code>try</code> с безусловным <code>Release</code> или обновлять два отдельных поля для lock-free чтения.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review ozon ozonhr senior tl csharp ef" id="opr3">
+        <details>
+          <summary><div class="n">OPR3</div><div><div class="q">Воркеры обрабатывают пачку через Task.WhenAll. Scope на пачку достаточен?</div><div class="tag">DI / DbContext · OX.14</div></div><div class="src">hard · lifetimes</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Если в scope один <code>DbContext</code>, параллельные операции на нём не поддерживаются. Для независимых сообщений ограничу параллелизм и создам scope на каждое. Handler и его контекст не должны пережить scope; локальная транзакция сохраняет эффект и inbox атомарно. Если пачка — одна бизнес-транзакция, обработаю её последовательно с одним контекстом либо сделаю set-based запрос: N независимых транзакций не образуют одну. Для Kafka отдельно обеспечу префикс offset по партиции. Если важен порядок самих эффектов, сериализую зависимые операции по ключу; префикс защищает от пропусков, но не восстанавливает порядок. Лимит выберу по ёмкости БД на все реплики.</p>
+<pre><code>await Parallel.ForEachAsync(batch, new ParallelOptions {
+    MaxDegreeOfParallelism = 8, CancellationToken = stoppingToken
+}, async (message, ct) =&gt; {
+    await using var scope = scopes.CreateAsyncScope();
+    var handler = scope.ServiceProvider.GetRequiredService&lt;IOrderHandler&gt;();
+    await handler.ApplyOnceAsync(message, ct); // локальная TX + inbox
+}); // продвижение offset — отдельный координатор</code></pre>
+            <p><b>Антипаттерн:</b> один scope/контекст на <code>Task.WhenAll</code> или fire-and-forget после закрытия scope.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review ozon ozonhr senior tl kafka pg design" id="opr4">
+        <details>
+          <summary><div class="n">OPR4</div><div><div class="q">Relay A задержался, B забрал lease. Можно ли обещать строгий порядок версий?</div><div class="tag">outbox · OX.15</div></div><div class="src">hard · relay / ordering</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Одного <code>ORDER BY</code> с <code>SKIP LOCKED</code> мало: B может взять версию 8, пока A держит 7. Версии присваиваю при записи агрегата; relay не берёт следующую версию по ключу, пока предыдущая не отмечена отправленной. Сам lease сокращает время DB-блокировок, но claim token защищает только запись в БД: старый A всё ещё может прислать запоздалый дубль версии 7. На приёмнике совмещаю dedup по <code>message_id</code> с проверкой версии; для дельт не пропускаю разрыв и восстанавливаю недостающее. Если строгий порядок нужен в самом логе, надо оградить старого publisher от записи на стороне назначения.</p>
+<pre><code>-- После ACK: тот, кто потерял claim, не может завершить чужую работу.
+UPDATE outbox
+SET published_at = clock_timestamp(), claim_token = NULL, claim_until = NULL
+WHERE message_id = :id AND claim_token = :claimed_token
+  AND published_at IS NULL
+RETURNING message_id;</code></pre>
+            <p><b>Антипаттерн:</b> считать, что lease защищает Kafka-публикацию, переиздавать новый <code>message_id</code> на каждом retry, либо отбрасывать отсутствующие дельты по одному <code>lastVersion</code>.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review ozon ozonhr senior tl kafka queue" id="opr5">
+        <details>
+          <summary><div class="n">OPR5</div><div><div class="q">Offsets 104, 105, 106 прочитаны. Готовы 104 и 106, 105 завис. Что коммитим при rebalance?</div><div class="tag">Kafka · OX.17</div></div><div class="src">hard · replay</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Если предыдущих незавершённых записей нет и partition ещё наша, коммитим 105, не 107. После rebalance 106 может прийти повторно: устойчивый эффект защищает inbox. Префикс считаю по порядку фактически полученных записей каждой partition, не по непрерывности номеров. При долгой обработке ограничиваю in-flight, делаю pause в poll loop, но продолжаю poll. На revoke прекращаю выдавать новые задачи и ограничиваю время drain. При явной потере назначения не коммичу; позднее завершение старой задачи не продвигает offset новой эпохи. Пока владею partition, при временной ошибке храню последний целевой offset для повторной попытки.</p>
+<pre><code>// Псевдокод: выполняется в poll loop; состояние на (partition, assignmentEpoch).
+while (received.TryPeek(out var head) &amp;&amp; head.DurablyDone) {
+    received.Dequeue();
+    readyNext = head.Offset + 1; // состояние сохраняется между попытками
+}
+if (readyNext is long next &amp;&amp; Owns(partition, assignmentEpoch)
+    &amp;&amp; (committedNext is null || next &gt; committedNext.Value)
+    &amp;&amp; TryCommitPosition(partition, next))
+    committedNext = next;</code></pre>
+            <p><b>Антипаттерн:</b> <code>max(completedOffsets) + 1</code> или auto-store до устойчивого эффекта; retry-топик без решения, что делать с порядком по ключу.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <section data-section="review-alfa">
+      <h2>Альфа · новые hard follow-up <span>5 вопросов · модели ответа на 1–3 минуты</span></h2>
+      <article class="card" data-tags="review alfa senior tl pg sql" id="apr1">
+        <details>
+          <summary><div class="n">APR1</div><div><div class="q">Два оператора отключают разные ключи. Политика «минимум один активный» соблюдена в Repeatable Read?</div><div class="tag">PostgreSQL · P4 / A6</div></div><div class="src">hard · write skew</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Нет. Если сначала два активных ключа, оба сеанса видят два в своих снимках и отключают разные строки. Конфликта записи по одной строке нет: обе транзакции могут завершиться, инвариант нарушен — write skew. Для этого сценария применю Serializable для всех изменений набора и при <code>40001</code> повторю всю транзакцию с повторным чтением, лимитом попыток и backoff. Другой вариант — в Read Committed все писатели блокируют одну существующую родительскую строку контура, затем отдельной командой проверяют количество. Никаких внешних уведомлений в retry-цикле: намерение в outbox коммитится вместе с бизнес-изменением.</p>
+<pre><code>BEGIN ISOLATION LEVEL SERIALIZABLE;
+SELECT count(*) FROM signing_keys WHERE tenant_id = :tenant AND active;
+-- Только если count &gt; 1, в той же TX:
+UPDATE signing_keys SET active = false
+WHERE tenant_id = :tenant AND key_id = :key AND active;
+COMMIT; -- клиент ловит 40001 и повторяет от BEGIN</code></pre>
+            <p><b>Антипаттерн:</b> залочить только ключ, который отключаем, либо повторить один <code>UPDATE</code> после serialization failure.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review alfa senior tl pg sql" id="apr2">
+        <details>
+          <summary><div class="n">APR2</div><div><div class="q">Два первых запроса с одним Idempotency-Key пришли одновременно и с разным телом. Что вернём?</div><div class="tag">FOR UPDATE · AD3 / AX6</div></div><div class="src">hard · first insert</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Пустой SELECT ничего не резервирует. Делаю <code>UNIQUE (tenant_id, idem_key)</code> с NOT NULL и храню fingerprint операции по согласованному представлению, включая версию исходного документа. Победитель создаёт запрос и outbox одной локальной транзакцией. Проигравший в Read Committed после нулевого <code>RETURNING</code> делает отдельный SELECT: тот же fingerprint — возвращаю существующий request id/статус, другой — конфликт контракта, например HTTP 409. Тот же Idempotency-Key не заменяет бизнес-уникальность «раз в сутки»: разные ключи клиентов не должны обойти ограничение.</p>
+<pre><code>INSERT INTO sign_requests (tenant_id, idem_key, request_hash, state)
+VALUES (:tenant, :key, :hash, 'Pending')
+ON CONFLICT (tenant_id, idem_key) DO NOTHING
+RETURNING id;
+-- Нет строки? Новая команда в Read Committed:
+SELECT id, request_hash, state FROM sign_requests
+WHERE tenant_id = :tenant AND idem_key = :key;</code></pre>
+            <p><b>Антипаттерн:</b> <code>ON CONFLICT DO UPDATE SET request_hash = EXCLUDED.request_hash</code> или попытка захватить row lock на пустом результате.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review alfa senior tl pg sql design" id="apr3">
+        <details>
+          <summary><div class="n">APR3</div><div><div class="q">Партнёр принял документ, ответ потерялся, callback пришёл раньше ACK. Как не отправить платёж повторно?</div><div class="tag">outbox · AD5 / AX7–AX8</div></div><div class="src">hard · внешние эффекты</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Timeout — неизвестный исход, не отказ. Для всех попыток одной операции передачи версии документа отправляю тот же ключ и те же байты. Повтор безопасен только в пределах контракта дедупликации партнёра, в том числе его окна хранения ключа. Иначе сначала сверяю статус/реестр; если исход не выяснен, эскалирую на ручную сверку. Callback аутентифицирую и сопоставляю с операцией, затем фиксирую inbox и допустимый бизнес-переход в одной транзакции. Поздний transport ACK и таймер не перезаписывают конечный статус; два противоречащих результата идут на сверку.</p>
+<pre><code>-- Поздний транспортный ACK не перезаписывает Accepted / Rejected.
+UPDATE documents SET state = 'Sent'
+WHERE partner_id = :partner AND delivery_key = :key
+  AND state IN ('Queued', 'Unknown')
+RETURNING id;
+-- 0 rows: различить уже завершённый документ и неизвестный ключ.</code></pre>
+            <p><b>Антипаттерн:</b> <code>TimeoutException → Rejected → resend</code> с новым ключом или последний ответ всегда побеждает.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review alfa senior tl k8s devops" id="apr4">
+        <details>
+          <summary><div class="n">APR4</div><div><div class="q">CSP недоступен во всех подах, но API ещё может принимать заявки. Что вернут три probes?</div><div class="tag">K8s · AD5 / AX8</div></div><div class="src">hard · эксплуатация</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Для асинхронного API с контрактом <code>202</code> при сбое CSP возвращу startup 200 после локальной инициализации, liveness 200 при рабочем цикле и readiness 200, пока можем надёжно принять заявку и не исчерпан бюджет очереди. В самом API проверка приёма остаётся: readiness не закрывает существующие соединения. Если бюджет исчерпан или контракт требует синхронной подписи, readiness 503. Проверки дешёвые, с ограниченной давностью статуса. В signer pause/drain и подтверждение offsets реализую явно: Service не управляет фоновым чтением Kafka.</p>
+<pre><code>app.MapGet("/health/startup", () =&gt; Results.StatusCode(boot.Initialized ? 200 : 503));
+app.MapGet("/health/live", () =&gt; Results.StatusCode(localLoop.Stalled ? 503 : 200));
+app.MapGet("/health/ready", () =&gt; Results.StatusCode(admission.CanAccept ? 200 : 503));
+// CanAccept — свежий снимок о durable intake и бюджете очереди; не вызов CSP на probe.</code></pre>
+            <p><b>Антипаттерн:</b> одна <code>/health</code>, которая на каждый probe подписывает тестовый документ и перезапускает все поды при сбое общего CSP.</p>
+          </div>
+        </details>
+      </article>
+      <article class="card" data-tags="review alfa senior tl crypto" id="apr5">
+        <details>
+          <summary><div class="n">APR5</div><div><div class="q">Подпись проверяется, сертификат сегодня истёк, OCSP недоступен. Когда исторический документ можно принять?</div><div class="tag">CMS · AD2 / AX4</div></div><div class="src">hard · доверие / время</div></summary>
+          <div class="a">
+            <p><b>Модель ответа.</b> Сначала проверяю CMS на исходных байтах. <code>signingTime</code> — заявление подписанта, а не независимое доказательство. Если профиль допускает историческую проверку, проверяю подпись и цепочку TSA, а для отметки на подписи — imprint от значения подписи, не от документа. Это подтверждает, что подпись существовала не позднее доказанного времени. Затем проверяю цепочку и доказательства отзыва подписанта на установленный политикой момент, его полномочия и бизнес-операцию. Истечение сегодня не аннулирует прошлую подпись автоматически. Если обязательных свидетельств не хватает, <code>Indeterminate</code>, а не <code>Accepted</code>.</p>
+<pre><code>var cms = new CpSignedCms(new ContentInfo(originalBytes), detached: true);
+cms.Decode(cmsBytes);
+cms.CheckSignature(verifySignatureOnly: true);
+// PolicyEvaluate — наш код: профиль, TSA/evidence, trust chain, revocation, authority.
+return PolicyEvaluate(cms, storedEvidence, policyVersion);</code></pre>
+            <p><b>Антипаттерн:</b> доверять сертификату только потому, что он вложен в CMS, отключать проверку отзыва при сетевом сбое или заменять архивные байты заново сериализованным документом.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <section data-section="review-checklists">
+      <h2>Короткие чек-листы <span>вечер · день собеседования</span></h2>
+      <article class="card" data-tags="review ozon ozonhr alfa senior tl" id="night-before">
+        <details>
+          <summary><div class="n">PR-N</div><div><div class="q">Night-before · накануне, 20 минут</div></div><div class="src">чек-лист</div></summary>
+          <div class="a"><ul>
+            <li>Вслух по 90 секунд: OPR2, OPR5, APR2 и APR5. Начни с гарантий и их границ.</li>
+            <li>На листе отметь окна отказа: DB commit → publish → broker ACK → mark sent; DB commit → consumer offset.</li>
+            <li>Подготовь две реальные истории: инцидент и архитектурный компромисс. Для CSP отдели личный опыт от плана проверки.</li>
+            <li>Проверь ссылку, таймзону, камеру, микрофон и шаринг экрана. Новых тем не открывай.</li>
+          </ul></div>
+        </details>
+      </article>
+      <article class="card" data-tags="review ozon ozonhr alfa senior tl" id="day-of">
+        <details>
+          <summary><div class="n">PR-D</div><div><div class="q">Day-of · перед звонком и на нём</div></div><div class="src">чек-лист</div></summary>
+          <div class="a"><ul>
+            <li>Открой этот блок и редактор заранее; оставь одну заметку с версиями и примерами.</li>
+            <li>Перед решением уточни инвариант, допустимые дубли, порядок, объём и реакцию на timeout.</li>
+            <li>Ответ: гарантия → пример двух конкурирующих шагов или падения → защита → тест или метрика.</li>
+            <li>Если API, версия или банковский профиль неизвестны, назови предположение и что проверишь. Не обещай exactly-once за границей локальной транзакции.</li>
+          </ul></div>
+        </details>
+      </article>
+    </section>
 
     <!-- OZON HR / SCREENING (tomorrow) -->
     <section data-section="ozonhr">
@@ -555,10 +830,10 @@
           <div class="a">
             <ul>
               <li><b>value type всегда на стеке?</b> Нет. Поле класса — в куче внутри объекта.</li>
-              <li><b>lock + await?</b> Нельзя: Monitor не освобождается между await → deadlock-риск. SemaphoreSlim / канал.</li>
+              <li><b>lock + await?</b> Не компилируется. Ручной Monitor требует того же потока на выходе; для async-взаимоисключения — SemaphoreSlim(1, 1) или очередь.</li>
               <li><b>GC и циклы?</b> Tracing (mark), не refcount — циклы ок, пока нет корня.</li>
               <li><b>DI lifetimes?</b> Singleton / Scoped / Transient; captive dependency опасен.</li>
-              <li><b>БД + Kafka атомарно?</b> Outbox + publisher, не dual-write «в лоб».</li>
+              <li><b>БД + Kafka атомарно?</b> В outbox атомарны только бизнес-изменение и намерение отправить в БД. Отправка позже, повтор допустим.</li>
               <li><b>Postgres VACUUM?</b> Чистит dead tuples после MVCC, иначе bloat / wraparound.</li>
               <li><b>Kafka: 2 партиции, 3 консьюмера?</b> Один консьюмер без партиции простаивает.</li>
             </ul>
@@ -674,7 +949,7 @@
             <ul>
               <li><b>КриптоПро CSP</b> — криптопровайдер (ГОСТ): хеш, шифрование, ЭП на уровне ОС.</li>
               <li><b>КриптоПро .NET</b> — обёртки над CSP для C# (<code>CpSignedCms</code>, <code>CpX509Certificate2</code>, GOST-алгоритмы).</li>
-              <li><b>Сертификат X.509</b> — публичный ключ + сведения о владельце; закрытый ключ в контейнере CSP (часто с паролем).</li>
+              <li><b>Сертификат X.509</b> связывает открытый ключ с субъектом и не содержит закрытый ключ; доступ к закрытому ключу даёт настроенный контейнер/токен или сервис подписи.</li>
               <li><b>ГОСТ Р 34.10-2012</b> — ЭП; <b>ГОСТ Р 34.11-2012</b> — хеш (Стрибог); шифрование — ГОСТ 28147 / «Кузнечик» и т.п. (формулируй: «семейство ГОСТ, конкретный алгоритм — по требованиям контура»).</li>
             </ul>
             <h4>Attached vs Detached подпись (CMS/PKCS#7)</h4>
@@ -684,13 +959,13 @@
             </ul>
             <h4>Типовой поток обмена документами</h4>
             <ol>
-              <li>Собрать канонический байтовый образ документа (фиксированная кодировка/канонизация!).</li>
+              <li>Зафиксировать подписываемые байты. Канонизировать только по оговорённому профилю; если контракт подписывает файл как есть, сохранить его исходные байты.</li>
               <li>Взять сертификат из хранилища (<code>My</code> / CurrentUser или LocalMachine / либо контейнер на сервере).</li>
               <li><code>ComputeSignature</code> → Encode → отдать контрагенту.</li>
-              <li>На приёме: Decode + <code>CheckSignature</code> + проверка <b>цепочки</b> и срока + (часто) соответствие политике OID/УЦ.</li>
+              <li>На приёме: Decode + проверка подписи. Отдельно проверяем профиль, доверие к цепочке и отзыв на требуемый момент, полномочия и правила приёмки.</li>
               <li>Аудит: кто подписал, когда, хэш документа, результат проверки — в БД.</li>
             </ol>
-            <p class="why">Ловушка: подписать «строку как удобно» без канонизации — у контрагента проверка падает. На собесе скажи про <b>байты, не «магическую строку»</b>.</p>
+            <p class="why">Ловушка: преобразовать байты по своему усмотрению. Если контракт подписывает файл как есть, форматировать или заново сериализовать его для проверки нельзя.</p>
           </div>
         </details>
       </article>
@@ -707,15 +982,15 @@
           </summary>
           <div class="a">
             <ol>
-              <li><b>Зачем ЭП на платёжном документе?</b> Целостность + авторство + (при квалифицированной) юридическая значимость / non-repudiation.</li>
+              <li><b>Зачем ЭП на платёжном документе?</b> Проверяем целостность и связь с ключом подписанта; доверие к личности, полномочия и юридические последствия определяются отдельно.</li>
               <li><b>Чем шифрование отличается от подписи?</b> Шифр — конфиденциальность; подпись — целостность и доказательство происхождения. Часто вместе: подписал, потом зашифровал для получателя.</li>
               <li><b>Где хранить закрытый ключ на сервере?</b> Не в git/конфиге. Контейнер CSP / HSM / защищённое хранилище + ACL; пароль — из secret store (Vault/K8s Secret + политики).</li>
-              <li><b>Что проверить при валидации подписи?</b> Криптоматема подписи, срок сертификата, отзыв (CRL/OCSP если требуют), цепочка до доверенного УЦ, политика/OID, соответствие подписанта роли.</li>
-              <li><b>Что такое TSP/штамп времени?</b> Доказательство, что подпись существовала в момент T (важно при просрочке сертификата позже).</li>
-              <li><b>Почему на Linux+K8s КриптоПро больнее?</b> Нужен CSP под Linux, контейнеры ключей, лицензии, иногда GUI-пин → для сервисов — безголовый режим / пароль контейнера программно.</li>
-              <li><b>Можно ли «просто AES из .NET» вместо КриптоПро?</b> Для контура по ГОСТ/152-ФЗ/требованиям банка — обычно нет: нужен сертифицированный провайдер и ГОСТ-алгоритмы.</li>
+              <li><b>Что проверить при валидации подписи?</b> Криптографическую корректность, профиль, доверенную цепочку и отзыв по политике на релевантный момент, полномочия и бизнес-правила. Неизвестный статус отзыва не выдаём за успешную проверку.</li>
+              <li><b>Что такое TSP/штамп времени?</b> Проверенный токен доверенной TSA связывает хэш штампуемого объекта со временем: объект существовал не позднее этого времени. Сам по себе штамп не доказывает полномочия и не заменяет проверку цепочки и отзыва.</li>
+              <li><b>Почему на Linux+K8s КриптоПро больнее?</b> Сверяем совместимость и лицензии, доступ процесса к ключу и разрешённый неинтерактивный способ работы с ним. Silent — запрос без UI, не способ предоставить PIN или права.</li>
+              <li><b>Можно ли «просто AES из .NET» вместо КриптоПро?</b> AES решает задачу симметричного шифрования, а не электронной подписи. Допустимые алгоритмы, профиль и требования к СКЗИ определяются конкретным контуром; ссылки на один закон недостаточно.</li>
               <li><b>Как тестировать?</b> Отдельные тестовые сертификаты; контрактные тесты verify против эталона контрагента; никогда прод-ключи в CI.</li>
-              <li><b>Утечка ключа — что делать?</b> Отзыв сертификата, ротация, инцидент, переподпись/перевыпуск доверенных связей, аудит доступа.</li>
+              <li><b>Утечка ключа — что делать?</b> Остановить использование, инициировать отзыв и ротацию, поднять инцидент и дополнить аудит. Исторические подписи переоценивать по времени и политике; не переподписывать историю молча.</li>
               <li><b>Detached подпись «внезапно не сходится»</b> — чаще: другая канонизация XML/encoding, BOM, другой хэш алгоритма, подписали не тот файл.</li>
             </ol>
           </div>
@@ -734,11 +1009,11 @@
           </summary>
           <div class="a">
             <ul>
-              <li><b>DbContext lifetime:</b> Scoped на HTTP-request; не Singleton. В фоне — <code>IDbContextFactory</code> / scope вручную.</li>
+              <li><b>DbContext lifetime:</b> обычно scoped на HTTP-запрос, не singleton. В фоне — <code>IDbContextFactory</code> / отдельный scope на единицу работы. Параллельные операции на одном контексте не поддерживаются.</li>
               <li><b>Tracking:</b> по умолчанию tracking; для read-only — <code>AsNoTracking()</code>. Два трека одной сущности → конфликт.</li>
               <li><b>N+1:</b> Include/ThenInclude или проекция в DTO (<code>Select</code>). Смотри в логах SQL.</li>
               <li><b>Картотека антипаттернов:</b> <code>context.Xxx.ToList()</code> потом фильтр в памяти; <code>foreach</code> с запросом внутри; SaveChanges в цикле.</li>
-              <li><b>Транзакции:</b> <code>await using var tx = await db.Database.BeginTransactionAsync()</code>; один SaveChanges ≠ всегда достаточная граница для нескольких операций с внешним миром.</li>
+              <li><b>Транзакции:</b> один SaveChanges обычно атомарен у реляционного провайдера; явная транзакция нужна для нескольких команд с общей границей. Ни SaveChanges, ни BeginTransaction не включают внешнюю сеть; для намерения отправить используй outbox.</li>
               <li><b>Миграции:</b> expand/contract; не ломай старый код при деплое; в PG — <code>CREATE INDEX CONCURRENTLY</code> осторожно вне простой миграции EF.</li>
               <li><b>Raw SQL:</b> когда ORM мешает (bulk, хинты) — <code>FromSql</code>/<code>ExecuteSql</code> + параметры (не конкатенация).</li>
               <li><b>Unit of Work:</b> часто = DbContext; репозитории не обязаны, но на Альфа-задачах любят говорить про границы транзакции.</li>
@@ -765,16 +1040,16 @@
             <h4>Что ломают в «плохом» коде</h4>
             <ol>
               <li>Нет транзакции / dual-write: БД ok, уведомление потеряли (или наоборот).</li>
-              <li>Гонка: два запроса одновременно оба видят «ещё не начисляли» → дубль. Лечится <b>unique constraint</b> + обработка конфликта и/или <code>SELECT … FOR UPDATE</code> на агрегате (клиент/документ).</li>
+              <li>Гонка: два запроса одновременно оба видят «ещё не начисляли» → дубль. Базовая защита — <b>unique constraint</b> по бизнес-ключу. <code>SELECT … FOR UPDATE</code> на существующем агрегате дополнительно координирует составные изменения, если все писатели соблюдают протокол.</li>
               <li>Бессмысленный кэш «уже начисляли» без согласованности с БД.</li>
               <li>DbContext/репозитории размазаны; SaveChanges не там.</li>
               <li>Сбор статистики в том же хрупком потоке без идемпотентности.</li>
             </ol>
             <h4>Эталон рассуждения</h4>
-<pre>1) Инвариант в БД (unique: customer_id + day) — источник правды
-2) Транзакция: lock агрегата → проверка → insert операции + outbox row
+<pre>1) Инвариант в БД: UNIQUE по обязательным полям бизнес-ключа, дата в согласованной зоне
+2) Транзакция: INSERT … ON CONFLICT + outbox row только у победителя
 3) После commit: publisher читает outbox → брокер/API контрагента
-4) Consumer/проверка доставки идемпотентны
+4) Consumer дедуплицирует эффект; HTTP retry — по контракту партнёра или после сверки
 5) Метрики: дубли, lag outbox, ошибки подписи/отправки</pre>
             <p>Переложи на <b>их домен</b>: «отправить/принять документ» = тот же каркас (идемпотентный ключ сообщения, статусная машина, подпись, аудит).</p>
           </div>
@@ -797,7 +1072,7 @@
               <li>MVCC → dead tuples → VACUUM / wraparound (см. карточки P*).</li>
               <li>Индексы: B-tree, GIN (JSONB), BRIN; покрывающие; когда индекс бесполезен.</li>
               <li><code>EXPLAIN (ANALYZE, BUFFERS)</code> — sequentials vs index; оценка rows.</li>
-              <li>Защита от двойной обработки: unique + upsert/<code>ON CONFLICT</code>, advisory locks, FOR UPDATE.</li>
+              <li><b>Инвариант:</b> UNIQUE по бизнес-ключу защищает первую вставку. Составные изменения — протокол с существующей строкой агрегата под FOR UPDATE или Serializable с retry. Advisory lock защищает только то, где все писатели берут тот же ключ.</li>
               <li>Миграции без даунтайма: nullable column → backfill → NOT NULL; не переименовывай ломая клиентов.</li>
             </ul>
             <p>На собесе держи <b>один кейс</b> «запрос был X мс → стал Y после индекса/переписывания».</p>
@@ -844,15 +1119,15 @@
               <li>Образ vs контейнер; слои; зачем .dockerignore.</li>
               <li>Compose: сервисы, сети, volumes — локальный контур API+PG+заглушка контрагента.</li>
               <li>Pod / Deployment / Service / Ingress.</li>
-              <li>liveness vs readiness; что будет если readiness вечно false.</li>
+              <li>Startup откладывает liveness/readiness до успеха. Readiness false убирает под из обычного трафика Service, но не рестартует его и не останавливает Kafka consumer.</li>
             </ul>
             <h4>Сложные</h4>
             <ul>
               <li>Rolling update + миграции БД (порядок expand/contract).</li>
               <li>ConfigMap vs Secret; почему секреты в env — компромисс, не идеал.</li>
               <li>Ресурсы requests/limits; OOMKill .NET — смотри working set / GC heap.</li>
-              <li>Как выкатить сервис с КриптоПро: лицензия CSP в образе/volume, ключи не в образе, sidecar?</li>
-              <li>Падение пода после «успешной» отправки наружу до записи статуса — идемпотентность + reconciliation (как в Ozon BookTour-логике).</li>
+              <li>Как выкатить CSP: сверить схему лицензирования и доступа к ключу для реплик; ключ и PIN не в образе. Sidecar — вариант размещения, не требование.</li>
+              <li>Падение после отправки до записи статуса — исход неизвестен; устойчивый ключ в рамках договора дедупликации, иначе сверка перед повтором.</li>
             </ul>
           </div>
         </details>
@@ -1051,9 +1326,9 @@
               <li><b>ПЭП</b> — простая (код/SMS), без криптоконтейнера.</li>
               <li><b>УНЭП</b> — усиленная неквалифицированная: криптоподпись, сила по соглашению сторон.</li>
               <li><b>УКЭП (КЭП)</b> — квалифицированная: аккредитованный УЦ, приравнивается к собственноручной (в рамках 63-ФЗ).</li>
-              <li><b>МЧД</b> — машиночитаемая доверенность: нужна, если подписывает не ЕИО, а уполномоченное лицо.</li>
+              <li><b>МЧД</b> — машиночитаемая доверенность; применимость проверяем по роли подписанта и правилам обмена.</li>
             </ul>
-            <p>В банковских API часто <b>два профиля</b>: RSA+SHA-256 для части каналов/песочницы и <b>ГОСТ detached CMS</b> для юрзначимых документов. Архитектурно — фасад «подписать по профилю канала», не один God-class.</p>
+            <p>Алгоритмы, профиль подписи и представление документа задаёт конкретный канал. RSA и ГОСТ — возможные варианты в разных контрактах, а не правило «песочница против юридически значимых документов». Разделяй реализации по профилям.</p>
             <p><b>Transport vs document signature:</b> TLS/подпись канала ≠ ЭП документа. Разные сертификаты и цели.</p>
           </div>
         </details>
@@ -1070,15 +1345,15 @@
             <div class="src">CryptoPro / банк API</div>
           </summary>
           <div class="a">
-            <p><code>verifySignatureOnly=true</code> часто проверяет <b>математику</b>, но не полный профиль приёмки банка:</p>
+            <p><code>CheckSignature(verifySignatureOnly: true)</code> проверяет корректность подписи, но не доверие к сертификату, полномочия и профиль приёмки банка:</p>
             <ul>
               <li>цепочка до доверенного УЦ, срок, отзыв (CRL/OCSP);</li>
-              <li>обязательные signed attributes (contentType, signingTime, messageDigest, иногда CMSAlgorithmProtection);</li>
-              <li><b>канонизация digest</b>: поля по алфавиту, UTF-8, суммы с 2 знаками, \\n — как в спеке (Сбер/Альфа style);</li>
-              <li>формат (PEM/DER/Base64), detached vs attached, один подписант, CAdES-BES vs «голый» CMS;</li>
-              <li>МЧД / ИНН / роль сертификата.</li>
+              <li>при наличии signedAttrs в обычном SignerInfo обязательны content-type и message-digest; signing-time и CMSAlgorithmProtection — по профилю;</li>
+              <li><b>Байты документа:</b> исходный файл или точная канонизация, которую предписывает контракт, а не универсальная сортировка полей/округление;</li>
+              <li>контрактный формат (PEM/DER/Base64), detached vs attached, требования к числу и ролям подписантов, профиль CMS/CAdES;</li>
+              <li>МЧД, идентификаторы и полномочия, если их требует операция.</li>
             </ul>
-            <p class="why">Фраза на собесе: «Локальный verify — необходимый минимум. Приёмка банка — контракт профиля + канонические байты».</p>
+            <p class="why">Фраза на собесе: «Криптографическая проверка — минимум. Приёмка банка — точные байты, профиль, доверие, полномочия и бизнес-правила».</p>
           </div>
         </details>
       </article>
@@ -1095,11 +1370,11 @@
           </summary>
           <div class="a">
             <ul>
-              <li>CSP + LibCore лицензируются; Linux CSP 5.x обязателен для контейнеров.</li>
-              <li>Ключи <b>монтируем</b> (volume/secret), не печём в image.</li>
-              <li>Silent-подпись: пароль контейнера из secret store, без GUI pin.</li>
+              <li>Проверяем совместимость версий .NET/LibCore/CSP, платформы и условия лицензий по поставке.</li>
+              <li>Закрытый ключ не в image; используем токен, HSM или разрешённое подключение файлового контейнера.</li>
+              <li>Silent не выдаёт PIN: процессу нужен разрешённый неинтерактивный способ доступа.</li>
               <li>Варианты: выделенная нода/пул с токеном; sidecar; вынос в DSS/HSM.</li>
-              <li>Лицензии считать по инстансам; readiness не должен ходить в CSP тяжело на каждый probe.</li>
+              <li>Модель лицензирования (в том числе для реплик) подтверждаем у вендора. Readiness использует дешёвый свежий статус, если доступность CSP обязательна для входящего трафика.</li>
             </ul>
           </div>
         </details>
@@ -1143,7 +1418,7 @@
               <li><b>Retry EF:</b> <code>EnableRetryOnFailure</code> только понимая идемпотентность команды.</li>
               <li><b>AsSplitQuery:</b> против cartesian explosion на нескольких коллекциях.</li>
               <li><b>Миграции:</b> лучше CD-job, чем миграция в каждом pod init (гонки).</li>
-              <li><b>Probes:</b> liveness лёгкий; readiness — БД/зависимости; не вали liveness тяжёлой проверкой БД.</li>
+              <li><b>Probes:</b> liveness не зависит от общего сбоя БД/CSP; readiness учитывает только то, без чего pod не может выполнить входной контракт. Startup даёт время локальной инициализации.</li>
               <li><b>Non-root</b> в образе; secrets не в git; image по digest.</li>
               <li><b>Метрики:</b> latency/RPS/errors + business: documents signed/sent/rejected, outbox lag, signature failures.</li>
             </ul>
@@ -1469,7 +1744,7 @@ INCLUDE (CveId, Cvss);  -- covering: не ходить в основную та�
           </summary>
           <div class="a">
             <h4>Идемпотентный upsert (фид прислал CVE второй раз)</h4>
-            <p>Смысл: один и тот же CVE не должен создать дубликат. Повторить обработку сообщения можно безопасно.</p>
+            <p>UNIQUE по CveId предотвращает дубли строк. Этот MERGE не является строгой дедупликацией сообщения: повтор меняет UpdatedAt, а старая версия может перезаписать новую. Для этого нужны inbox по ID события или условие обновления по версии.</p>
 <pre>MERGE Vulnerabilities WITH (HOLDLOCK) AS t
 USING (SELECT @CveId AS CveId, @Cvss AS Cvss, @Title AS Title) AS s
 ON t.CveId = s.CveId
@@ -1537,8 +1812,8 @@ consumer.Received += async (_, ea) =&gt;
 };</pre>
 
             <h4>Kafka — термины</h4>
-            <p><b>Topic</b> делится на <b>partitions</b> (параллелизм). <b>Consumer group</b> — несколько воркеров делят partitions. <b>Offset</b> — «до куда я прочитал».</p>
-            <p>Гарантия обычно <b>at-least-once</b>: сообщение могут доставить повторно → твоя обработка должна быть <b>идемпотентной</b> (тот же upsert по CveId).</p>
+            <p><b>Topic</b> делится на <b>partitions</b> (параллелизм). Обычная <b>consumer group</b> распределяет partitions между участниками. <b>Offset</b> записи — позиция внутри партиции; committed offset группы — позиция возобновления чтения.</p>
+            <p>При <b>at-least-once</b> коммитим после устойчивой обработки и допускаем повтор. Для upsert по CveId проверь, что повтор не перезаписывает более свежую версию и не создаёт лишний сайд-эффект.</p>
 
             <h4>Как связать с вакансией</h4>
 <pre>NVD feed / сканер
@@ -1813,11 +2088,11 @@ public static IReadOnlyList&lt;string&gt; NormalizeUnique(IEnumerable&lt;string?
             <div class="src">CLR</div>
           </summary>
           <div class="a">
-            <p>Объекты живут в куче. Когда ссылок не осталось — <b>сборщик мусора (GC)</b> освободит память.</p>
+            <p>GC освобождает память недостижимых объектов: ищет путь от корней, а не считает ссылки. Цикл сам себя не удерживает; сборка не обещает немедленно вернуть память ОС.</p>
             <ul>
               <li><b>Gen0</b> — молодые объекты (часто умирают быстро).</li>
               <li><b>Gen1/Gen2</b> — выжили дольше, собирать дороже.</li>
-              <li><b>LOH</b> — крупные объекты (&gt;~85KB), например большие массивы байт.</li>
+              <li><b>LOH</b> — по умолчанию объекты размером от 85 000 байт целиком, например большие массивы. Собирается вместе с Gen2 и обычно не уплотняется.</li>
             </ul>
 <pre>// В горячем цикле плохо постоянно собирать строки
 for (var i = 0; i &lt; 1_000_000; i++)
@@ -1829,7 +2104,7 @@ for (var i = 0; i &lt; 1_000_000; i++)
 var buffer = ArrayPool&lt;byte&gt;.Shared.Rent(4096);
 try { /* читаем chunk */ }
 finally { ArrayPool&lt;byte&gt;.Shared.Return(buffer); }</pre>
-            <p class="why">Если воркер жрёт память и периодически «замирает» — часто виноваты аллокации + GC. На собесе достаточно понимания уровня выше.</p>
+            <p class="why">Высокий RSS и всплески задержки — не доказательство утечки. Сверь аллокации, живую кучу после сопоставимых полных сборок, паузы и память контейнера.</p>
           </div>
         </details>
       </article>
@@ -1948,10 +2223,10 @@ void Demo() {
             <div class="src">Ozon / sobes</div>
           </summary>
           <div class="a">
-            <p><b>Правило:</b> не использовать <code>lock</code> / <code>Monitor</code> вокруг <code>await</code>. <code>lock</code> держит монитор на <b>конкретном потоке</b>. После <code>await</code> продолжение часто на <b>другом</b> потоке → либо <code>SynchronizationLockException</code> при выходе, либо логический deadlock, если кто-то ждёт тот же lock.</p>
+            <p><b>Правило:</b> <code>await</code> внутри <code>lock</code> запрещён компилятором. При ручном <code>Monitor.Enter</code> продолжение может сменить поток, тогда <code>Monitor.Exit</code> бросит <code>SynchronizationLockException</code>, а блокировка останется захваченной.</p>
 <pre>// ПЛОХО
 lock (_gate) {
-  await db.SaveAsync(); // поток ушёл, lock «привязан» к старому
+  await db.SaveAsync(); // CS1996: этот код не скомпилируется
 }
 
 // ХОРОШО: async-friendly
@@ -1963,7 +2238,7 @@ finally { _sem.Release(); }
 Interlocked.Increment(ref _count);</pre>
             <p><b>SemaphoreSlim</b> — для ограничения параллелизма (например, не больше 10 запросов к внешнему API). <b>Interlocked</b> — атомарные примитивы без тяжёлого монитора.</p>
             <p><b>Ещё ловушка:</b> <code>lock(this)</code>, <code>lock(typeof(...))</code>, <code>lock("string")</code> — публичные/интернированные объекты, легко словить чужую блокировку. Лочь приватное <code>readonly object _gate = new()</code>.</p>
-            <p><b>Follow-up:</b> «Что с <code>.Result</code> / <code>.Wait()</code> в ASP.NET?» — риск deadlock/thread-pool starvation; async all the way. В библиотеках часто <code>ConfigureAwait(false)</code>.</p>
+            <p><b>Follow-up:</b> В ASP.NET Core массовый <code>.Result</code>/<code>.Wait()</code> блокирует потоки и может вызвать starvation. Классический deadlock захваченного контекста характерен для UI и старого ASP.NET; в ASP.NET Core возможны другие deadlock. <code>ConfigureAwait(false)</code> не делает блокирующее ожидание безопасным.</p>
           </div>
         </details>
       </article>
@@ -1981,10 +2256,10 @@ Interlocked.Increment(ref _count);</pre>
           <div class="a">
             <h4>1) Dual-write нельзя</h4>
             <p>«Записал в Postgres, потом Send в Kafka» — не атомарно: упали между шагами → рассинхрон. Наоборот тоже. <b>Transactional Outbox:</b> в одной DB-транзакции пишешь бизнес-строку + строку outbox; после commit отдельный publisher читает outbox и шлёт в Kafka; consumer идемпотентен (inbox / unique key).</p>
-<pre>-- outbox
-id, occurred_at, type, payload jsonb, processed_at null
--- в транзакции с бизнес-операцией INSERT outbox
--- publisher: SELECT ... FOR UPDATE SKIP LOCKED WHERE processed_at IS NULL</pre>
+<pre>SELECT id, type, payload FROM outbox
+WHERE published_at IS NULL
+ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED;</pre>
+            <p>Это только отбор строк в транзакции, не гарантия порядка или доставки. Падение после ACK брокера до отметки приводит к повтору с тем же message_id.</p>
             <h4>2) Параллельно кэш и БД</h4>
             <p>Типичная задача: «если в Redis нет — читать БД; хочется быстро». Плохо: всегда сначала Redis с огромным TTL без инвалидации; stampede при промахе (1000 запросов одновременно бьют БД).</p>
             <p><b>Рассуждение на собесе:</b></p>
@@ -2047,26 +2322,26 @@ async Task&lt;T&gt; GetAsync(string key) {
             <div class="src">deep</div>
           </summary>
           <div class="a">
-            <p><b>CSP</b> — СКЗИ: ГОСТ-алгоритмы и ключевые контейнеры на уровне ОС. <b>LibCore / КриптоПро .NET</b> — обёртка для .NET 6/8: <code>CpSignedCms</code>, <code>CpX509Certificate2</code>. Без установленного CSP библиотека не «подпишет ГОСТ сама».</p>
-            <p><b>Юридика коротко:</b> УКЭП ≈ собственноручная (аккредитованный УЦ); УНЭП — по договору; МЧД нужна, если подписывает не ЕИО.</p>
-            <p><b>Detached:</b> документ отдельно, подпись отдельно (удобно для JSON API). <b>Attached:</b> контент внутри CMS. Для банковских API чаще detached + Base64.</p>
+            <p><b>CSP</b> — СКЗИ, выполняющее криптооперации и предоставляющее доступ к ключам. <b>LibCore / КриптоПро .NET</b> — managed API (<code>CpSignedCms</code>, <code>CpX509Certificate2</code>); сверяем версию .NET, ОС/архитектуру, CSP, лицензии и тип ключа по матрице поставки.</p>
+            <p><b>Приёмка:</b> действительность подписи и полномочия подписанта — разные проверки. Тип ЭП и необходимость МЧД определяются правовым режимом, ролью и правилами конкретного обмена.</p>
+            <p><b>Detached:</b> документ отдельно, подпись отдельно; при проверке подставляем те же байты. <b>Attached:</b> контент внутри CMS. Формат передачи (включая Base64) задаёт контракт.</p>
             <h4>Поток исходящего документа</h4>
             <ol>
-              <li>Собрать <b>канонические байты</b> по спеке контрагента (порядок полей, UTF-8, округление сумм) — не «просто Serialize(json)».</li>
+              <li>Зафиксировать байты для подписи; канонизировать только по спецификации контрагента.</li>
               <li>Взять сертификат из хранилища/контейнера CSP (пароль — из Vault, не appsettings).</li>
-              <li><code>CpSignedCms(content, detached: true)</code> → <code>ComputeSignature</code> → <code>Encode</code> → Base64.</li>
-              <li>В той же бизнес-транзакции: статус документа = Signed/ReadyToSend + outbox на отправку + audit (кто/когда/hash).</li>
-              <li>Publisher отправил → статус Sent; callback/ack → Accepted/Rejected.</li>
+              <li><code>CpSignedCms(content, detached: true)</code> → <code>ComputeSignature</code> → <code>Encode</code>; Base64 — если так требует транспорт.</li>
+              <li>После получения подписи в одной транзакции сохраняем артефакт или ссылку на неизменяемый blob, статус Signed + outbox + audit. Внешний вызов signer не становится частью этой транзакции.</li>
+              <li>Сетевой ACK подтверждает транспорт, не приёмку документа. Бизнес-статус меняет отдельный результат партнёра; timeout означает «исход неизвестен».</li>
             </ol>
 <pre>// идея (упрощённо, имена API КриптоПро)
-var content = new ContentInfo(canonicalBytes);
+var content = new ContentInfo(bytesToSign);
 var cms = new CpSignedCms(content, detached: true);
 var signer = new CpCmsSigner(gostCert);
 // signed attrs: time, signing certificate — по требованиям банка
 cms.ComputeSignature(signer);
 byte[] sig = cms.Encode();
-string b64 = Convert.ToBase64String(sig);</pre>
-            <p><b>Проверка у себя:</b> Decode + CheckSignature; для приёмки банка этого мало — нужна цепочка УЦ, отзыв, профиль атрибутов, МЧД. Поэтому <code>CheckSignature(true)</code> (только математика) ≠ «банк примет».</p>
+string b64 = Convert.ToBase64String(sig); // если нужно по контракту</pre>
+            <p><b>Проверка у себя:</b> Decode + CheckSignature; для приёмки отдельно проверяем цепочку, отзыв, профиль, полномочия и МЧД, если она требуется. Успех <code>CheckSignature(true)</code> не означает «банк примет».</p>
           </div>
         </details>
       </article>
@@ -2084,14 +2359,14 @@ string b64 = Convert.ToBase64String(sig);</pre>
           <div class="a">
             <p>Чеклист, который стоит проговорить на собесе как Tech Lead:</p>
             <ol>
-              <li><b>Канонизация:</b> подписали другие байты, чем банк считает digest (пробелы JSON, порядок ключей, <code>10</code> vs <code>10.00</code>, BOM, \\n).</li>
+              <li><b>Несовпадение байтов:</b> получатель хэширует не то, что мы подписали (пробелы JSON, порядок ключей, <code>10</code> vs <code>10.00</code>, BOM, перевод строки).</li>
               <li><b>Detached flag:</b> при verify не подставили исходный документ.</li>
               <li><b>Алгоритм:</b> ГОСТ 2012-256 vs устаревший 2001; OID не тот.</li>
-              <li><b>Формат:</b> DER vs PEM vs «голый» Base64; Сбер часто хочет CAdES-BES PEM.</li>
-              <li><b>Signed attributes:</b> нет signingTime / messageDigest / CMSAlgorithmProtection (для RSA-профилей Альфы).</li>
+              <li><b>Формат:</b> CMS/CAdES-профиль, DER/PEM/Base64 и требования к подписантам сверить со спецификацией конкретного канала.</li>
+              <li><b>Signed attributes:</b> если eContentType не id-data, signedAttrs обязательны. Когда они присутствуют в основном SignerInfo, обязательны content-type и message-digest. Требования к остальным атрибутам — по профилю.</li>
               <li><b>Цепочка:</b> не вложили intermediate; УЦ не из белого списка банка.</li>
-              <li><b>МЧД / субъект:</b> сертификат на физлицо без доверенности.</li>
-              <li><b>Время:</b> часы сервера врут; для споров — TSP (CAdES-T).</li>
+              <li><b>МЧД / субъект:</b> проверяем, требуется ли доверенность для этой роли и операции; валидная подпись физлица сама по себе полномочий не доказывает.</li>
+              <li><b>Время:</b> signing-time не равно времени TSA. Проверяем токен TSP и доказательства валидации для требуемого момента; сам токен не заменяет проверку цепочки, отзыва или полномочий.</li>
             </ol>
             <p><b>Архитектурный вывод:</b> выделенный crypto-service + контрактные тесты на <b>эталонных</b> векторах из песочницы банка + fail-closed (ошибка крипты = не отправляем «без подписи»).</p>
           </div>
@@ -2118,24 +2393,23 @@ string b64 = Convert.ToBase64String(sig);</pre>
               <li>бесполезный кэш; <code>.Result</code>; N+1 в выгрузке статистики.</li>
             </ul>
             <h4>Эталонное решение</h4>
-<pre>-- инвариант
+<pre>-- customer_id и business_day: NOT NULL; день вычисляем в согласованной зоне.
 CREATE UNIQUE INDEX ux_ops_once ON operations(customer_id, business_day);
 
--- гонка: блокируем агрегат
 BEGIN;
-SELECT * FROM customers WHERE id = @id FOR UPDATE;
--- check + insert operation + insert outbox
+WITH winner AS (
+  INSERT INTO operations(customer_id, business_day)
+  VALUES (:customer_id, :business_day)
+  ON CONFLICT (customer_id, business_day) DO NOTHING
+  RETURNING id
+)
+INSERT INTO outbox(message_id, type, payload)
+SELECT :message_id, 'OperationCreated', jsonb_build_object('operationId', id)
+FROM winner
+RETURNING message_id;
 COMMIT;</pre>
-<pre>await using var tx = await db.Database.BeginTransactionAsync();
-// FOR UPDATE через raw SQL или пессимистичную блокировку
-var exists = await db.Operations.AnyAsync(o => o.CustomerId == id && o.Day == day);
-if (exists) throw new AlreadyProcessedException();
-db.Operations.Add(op);
-db.Outbox.Add(new OutboxMessage { Type = "Notify", Payload = ... });
-await db.SaveChangesAsync();
-await tx.CommitAsync();
-// publisher после commit читает outbox</pre>
-            <p><b>Перенос на документы:</b> unique (document_id, direction, attempt_key) / идемпотентный ключ отправки; статусы Draft→Signed→Sent→Ack; outbox на «отправить контрагенту»; inbox на входящие callback’и.</p>
+            <p>Если ничего не вернулось, outbox не создан; в Read Committed прочитай победителя отдельной командой, если нужен его результат. Если инвариант включает баланс/квоту, заблокируй существующую родительскую строку в этой же транзакции и проверяй правило после захвата; <code>AnyAsync</code> не берёт row lock, а <code>FOR UPDATE</code> не блокирует отсутствующую строку.</p>
+            <p><b>Перенос на документы:</b> устойчивый ключ доставки для логической операции, а не новый ключ при каждом retry; отдельно статус транспорта и ответ бизнеса. Outbox — исходящие команды, inbox — входящие callback'и.</p>
           </div>
         </details>
       </article>
@@ -2155,7 +2429,7 @@ await tx.CommitAsync();
             <ol>
               <li><b>Домен:</b> Document (платёжный/неплатёжный), Party, Signature, DeliveryAttempt, AuditEvent. Явная state machine.</li>
               <li><b>API:</b> команды create/sign/send; <code>Idempotency-Key</code>; 202 + poll если контрагент медленный.</li>
-              <li><b>Крипто-модуль:</b> отдельный сервис/библиотека с ключами; очередь если CSP блокирует; никогда dual-write «подписал в памяти — потом БД».</li>
+              <li><b>Крипто-модуль:</b> изолированный адаптер или сервис. Артефакт подписи фиксируется вместе со статусом и outbox; результат внешнего signer не атомарен с записью в БД, поэтому команда и повтор должны быть коррелированы.</li>
               <li><b>Интеграция:</b> anti-corruption adapter к протоколу 3-й стороны; retry с backoff только на идемпотентных; DLQ; reconciliation по реестру.</li>
               <li><b>Данные:</b> PostgreSQL source of truth; outbox/inbox; индексы по status+created_at.</li>
               <li><b>Безопасность:</b> mTLS/VPN контур ≠ ЭП документа; секреты в Vault; аудит доступа к ключам.</li>
@@ -2164,7 +2438,7 @@ await tx.CommitAsync();
             </ol>
 <pre>Фраза-якорь:
 «Сначала транзакция и outbox, потом сеть.
-Подпись — на канонических байтах.
+Подпись — на зафиксированных байтах, канонизация только по договорённому профилю.
 Каждый документ — машина состояний и неизменяемый audit».</pre>
           </div>
         </details>
@@ -2182,10 +2456,10 @@ await tx.CommitAsync();
           </summary>
           <div class="a">
             <ul>
-              <li><b>Probes:</b> liveness лёгкий (процесс жив); readiness — БД/зависимости; не вали pod тяжёлой проверкой CSP на каждый tick.</li>
+              <li><b>Probes:</b> startup откладывает liveness/readiness до успеха; повторный сбой startup/liveness убивает контейнер с учётом restart policy. Readiness влияет на обычный трафик Service, не на фоновых consumer. CSP нужен readiness только когда без него входной контракт не выполнить.</li>
               <li><b>Rolling + схема:</b> expand/contract миграции; иначе old+new pod ломаются. Миграции — CD job, не «каждый replica init» (гонки).</li>
-              <li><b>КриптоПро:</b> CSP в образе/базовом слое по политике ИБ; контейнеры ключей volume; лицензии; silent PIN из Secret; лучше выделенный pool нод / crypto-service.</li>
-              <li><b>Рестарт пода после Send до commit статуса:</b> идемпотентный ключ у контрагента + reconciliation — классика, как в BookTour/Ozon.</li>
+              <li><b>КриптоПро:</b> сверяем поставку, лицензии и способ предоставления ключа с вендором и политикой ИБ. Silent-подпись не решает задачу доступа к ключу; используем разрешённый неинтерактивный режим, ключи и PIN не храним в образе.</li>
+              <li><b>Рестарт после Send до commit статуса:</b> повтор с тем же ключом только в рамках договора дедупликации. Если гарантии нет, сначала reconciliation.</li>
             </ul>
           </div>
         </details>
@@ -2225,7 +2499,7 @@ await tx.CommitAsync();
           </summary>
           <div class="a">
             <p>CSP и LibCore — <b>не две библиотеки на выбор</b>. <b>CSP</b> — СКЗИ/провайдер: ГОСТ, контейнеры ключей, токены, лицензии, натив ОС. Здесь реально выполняется операция с закрытым ключом. <b>LibCore (КриптоПро .NET)</b> — managed API: <code>CpSignedCms</code>, <code>CpCmsSigner</code>, <code>CpX509Certificate2</code>. NuGet без совместимого CSP/лицензии/контейнера <b>не подпишет</b>.</p>
-            <p>На проде: compatibility matrix (ОС, arch, CSP, LibCore, тип контейнера, права процесса). Крипто — в <b>adapter / crypto-service</b>: бизнес отдаёт байты + keyId + профиль, не знает store/PIN. На старте — self-check; readiness учитывает доступность провайдера.</p>
+            <p>На проде: compatibility matrix (.NET, ОС, arch, CSP, LibCore, тип контейнера, права процесса, лицензии). Бизнес знает байты, keyId и профиль, не store/PIN. На старте — self-check; readiness учитывает провайдер только если он нужен для входного контракта.</p>
 <pre>public interface IDocumentSigner {
   Task&lt;byte[]&gt; SignDetachedAsync(ReadOnlyMemory&lt;byte&gt; content, string keyId, CancellationToken ct);
 }</pre>
@@ -2245,13 +2519,14 @@ await tx.CommitAsync();
             <div class="src">GPT strong pack</div>
           </summary>
           <div class="a">
-            <p>Подпись, доверие к сертификату, полномочия и бизнес-допустимость — <b>разные оси</b>. УКЭП сильнее юридически (квалифицированный сертификат/средство). УНЭП — криптоцелость, но сила часто по договору. <b>МЧД</b> не делает УНЭП→УКЭП и не чинит плохой сертификат: она про право действовать от организации.</p>
-            <p>В коде/аудите храни не bool <code>IsValid</code>, а snapshot:</p>
-<pre>record AcceptanceDecision(
-  bool CryptographyValid,
-  bool CertificateTrusted,
-  bool AuthorityValid,
-  bool OperationAllowed,
+            <p>Подпись, доверие к сертификату, полномочия и бизнес-допустимость — <b>разные оси</b>. Допустимый вид ЭП определяется законом и правилами обмена, а не технической оценкой «сильнее». МЧД подтверждает полномочия представителя в заданных пределах, но не меняет вид ЭП и не чинит сертификат.</p>
+            <p>В коде/аудите храни результат по каждой оси, отличая отрицательный результат от нехватки доказательств:</p>
+<pre>enum CheckStatus { Indeterminate, Invalid, Valid }
+record AcceptanceDecision(
+  CheckStatus Cryptography,
+  CheckStatus CertificateTrust,
+  CheckStatus Authority,
+  CheckStatus OperationPolicy,
   string PolicyVersion,
   IReadOnlyList&lt;string&gt; Reasons);</pre>
             <p>Через 3 года должно быть ясно, <b>почему приняли тогда</b> (версии правил, CRL/OCSP evidence), даже если сертификат уже истёк.</p>
@@ -2272,15 +2547,15 @@ await tx.CommitAsync();
           </summary>
           <div class="a">
             <p><b>Detached</b> — подпись отдельно от файла; при verify обязаны те же байты. Связь не по имени файла, а по <code>document_version_id</code> + digest + длина. Сертификат выбираем по <b>keyId→thumbprint/issuer+serial</b>, не по Subject «как в UI».</p>
-<pre>var content = new ContentInfo(canonicalBytes);
+<pre>var content = new ContentInfo(bytesToSign);
 var signedCms = new CpSignedCms(content, detached: true);
 var signer = new CpCmsSigner(certificate);
-signer.SignedAttributes.Add(new Pkcs9SigningTime(clock.UtcNow));
+// Остальные атрибуты — по согласованному профилю.
 signedCms.ComputeSignature(signer, silent: true);
 var cmsBytes = signedCms.Encode();
 // сразу локальный verify теми же байтами — но это НЕ банковская приёмка
 </pre>
-            <p>Уникальность <code>(document_version_id, signer_id, profile)</code>: повтор после timeout возвращает тот же артефакт. В аудит — алгоритмы и version canonicalizer, <b>не PIN</b>.</p>
+            <p>Повтор с тем же fingerprint возвращает <b>сохранённый</b> CMS. Уникальность запрещает два артефакта на одну операцию в БД, но не два вызова signer; конкурирующие запросы координируем через запись запроса. В аудит — алгоритмы, профиль и версия канонизации, <b>не PIN</b>.</p>
           </div>
         </details>
       </article>
@@ -2296,8 +2571,8 @@ var cmsBytes = signedCms.Encode();
             <div class="src">GPT strong pack</div>
           </summary>
           <div class="a">
-            <p><code>CheckSignature(true)</code> — математика подписи. Дальше отдельно: цепочка на момент T, отзыв, профиль CAdES/атрибуты, УЦ whitelist, МЧД, бизнес-правило. OCSP down → не <code>Valid</code>, а <code>Indeterminate</code> + политика hard-fail для платежей.</p>
-            <p><b>Канонизация:</b> подписываются байты, не «смысл JSON». Фиксируй профиль: UTF-8, порядок полей, числа, даты, null. Лучше подписывать immutable binary blob. Golden-тесты на стабильный digest. Новый canonicalizer = новая версия, старые документы проверяются старой.</p>
+            <p><code>CheckSignature(true)</code> проверяет подпись. Дальше отдельно: цепочка на требуемый момент, отзыв, CAdES-профиль, полномочия и бизнес-политика. Если OCSP недоступен, используй другие допустимые свидетельства; неизвестный статус — <code>Indeterminate</code>, решение по нему задаёт политика.</p>
+            <p><b>Канонизация:</b> подписываются байты, не «смысл JSON». Если профиль предписывает канонизацию, фиксируй кодировку и правила сериализации, проверяй эталонными векторами. Для исторической проверки используй сохранённые подписанные байты и версию профиля, а не повторную сериализацию.</p>
 <pre>byte[] canonical = canonicalizers.Get("payment-json/v2").Canonicalize(doc);
 // store profile + digest + length with DocumentVersion
 </pre>
@@ -2317,12 +2592,12 @@ var cmsBytes = signedCms.Encode();
             <div class="src">GPT strong pack</div>
           </summary>
           <div class="a">
-            <p>K8s Secret ≠ HSM. Предпочтительно неэкспортируемый ключ / DSS / выделенный signer. Файловые контейнеры CSP — отдельный volume/CSI, минимальный RBAC, не PIN в env. Ротация: dual period, атомарный keyId, старый ключ только для verify истории.</p>
-            <p><b>Fail-closed:</b> нет ключа / неизвестен профиль / audit не пишется → отказ, не «возьми соседний сертификат из store». Контракт signer: operation + tenant + keyId + digest + idempotency key — не универсальный oracle «подпиши что угодно». mTLS между сервисами + policy who can use which keyId.</p>
-<pre>if (!policy.CanSign(caller, request.KeyId, request.Operation))
+            <p>K8s Secret ≠ HSM. Способ хранения — по модели угроз и контуру: например, неэкспортируемый ключ/токен или DSS. Файловый контейнер CSP — только через разрешённое подключение с минимальными правами. Для проверки истории после ротации нужны старый публичный сертификат, цепочка и доказательства, а не старый закрытый ключ.</p>
+            <p><b>Fail-closed:</b> нет разрешённого ключа, профиль неизвестен или нельзя выполнить обязательный аудит — не возвращаем результат как успешный и не отправляем документ. Signer разрешает конкретному caller операцию в данном tenant и профиле. Fingerprint связывает операцию, версию документа и подписываемые байты, профиль и выбранную версию ключа; уже выбранный ключ не переопределяем при retry после ротации.</p>
+<pre>if (!policy.CanSign(caller, request.TenantId, request.Operation, request.KeyId, request.Profile))
   return SignResult.Denied("SIGN_POLICY_DENIED");
-return await idempotency.ExecuteAsync(caller, request.IdempotencyKey, request.DocumentDigest,
-  () => signer.SignAsync(request, ct));
+return await idempotency.ExecuteAsync(request.TenantId, request.IdempotencyKey,
+  commandFingerprint, () =&gt; signer.SignAsync(request, ct)); // псевдокод
 </pre>
           </div>
         </details>
@@ -2339,11 +2614,13 @@ return await idempotency.ExecuteAsync(caller, request.IdempotencyKey, request.Do
             <div class="src">GPT strong pack</div>
           </summary>
           <div class="a">
-            <p>DbContext scoped на request; не singleton; в consumer — scope на сообщение. Read-only: <code>AsNoTracking</code> + проекции. N+1 лечи проекцией/`Include`/split query по метрикам SQL, не «Include всё».</p>
-            <p><b>«Раз в сутки»:</b> check-then-act без unique = гонка. Нужен <code>UNIQUE (customer_id, campaign_id, business_date)</code> + при необходимости <code>FOR UPDATE</code> на кошельке/агрегате. <code>business_date</code> — в явной TZ. Внешние HTTP внутри транзакции — нельзя.</p>
-<pre>CREATE UNIQUE INDEX ux_daily_cashback
+            <p>DbContext обычно scoped на HTTP-запрос; в consumer — отдельный scope или контекст на независимую единицу работы. Read-only: <code>AsNoTracking</code> и проекции. N+1 лечи проекцией, <code>Include</code> или split query по метрикам SQL, не «Include всё».</p>
+            <p><b>«Раз в сутки»:</b> check-then-act без unique = гонка. Если правило действует на клиента и кампанию, нужен <code>UNIQUE (customer_id, campaign_id, business_date)</code>. При ограничении на весь кошелёк сначала координируем писателей на его существующей строке, потом проверяем правило. <code>business_date</code> — в явной TZ; HTTP не становится частью транзакции БД.</p>
+<pre>-- Все три поля NOT NULL; business_date — по согласованной зоне.
+CREATE UNIQUE INDEX ux_daily_cashback
   ON daily_cashback(customer_id, campaign_id, business_date);
--- INSERT ... ON CONFLICT DO NOTHING / return existing
+-- INSERT ... ON CONFLICT (...) DO NOTHING RETURNING id
+-- Для существующего результата: отдельный SELECT в Read Committed.
 </pre>
           </div>
         </details>
@@ -2360,15 +2637,16 @@ return await idempotency.ExecuteAsync(caller, request.IdempotencyKey, request.Do
             <div class="src">GPT strong pack</div>
           </summary>
           <div class="a">
-            <p>Dual-write (БД, потом Kafka) всегда имеет окно потери/дубля. Outbox: в одной TX агрегат + outbox row; publisher шлёт после commit; delivery <b>at-least-once</b> → consumer с inbox/unique. Не обещай exactly-once без границы.</p>
+            <p>Независимые записи в БД и Kafka имеют окно отказа. Outbox атомарно фиксирует агрегат и намерение отправить; relay публикует после коммита и отмечает после ACK. Падение между ACK и отметкой ведёт к повтору с тем же <code>message_id</code>. At-least-once требует сохранения записи и работающих ретраев; idempotency нужна на стороне эффекта.</p>
 <pre>await using var tx = await db.Database.BeginTransactionAsync(ct);
 document.MarkSigned(signatureId);
 db.Outbox.Add(OutboxMessage.From(new DocumentSignedV1(...)));
 await db.SaveChangesAsync(ct);
 await tx.CommitAsync(ct);
-// SELECT ... FOR UPDATE SKIP LOCKED WHERE published_at IS NULL
+// Отбор в relay: WHERE published_at IS NULL ... FOR UPDATE SKIP LOCKED.
+// Только внутри транзакции, не гарантия обхода по порядку.
 </pre>
-            <p>Метрика №1: <b>outbox_oldest_unpublished_seconds</b>, не только depth. Consumer тоже dual-write (БД+ack) — inbox + ack после commit.</p>
+            <p>Смотри возраст самой старой неотправленной записи и ошибки попыток. На consumer: insert inbox и бизнес-эффект в одной TX, продвижение offset только после её коммита и без пропуска более ранних записей.</p>
           </div>
         </details>
       </article>
@@ -2384,8 +2662,8 @@ await tx.CommitAsync(ct);
             <div class="src">GPT strong pack</div>
           </summary>
           <div class="a">
-            <p>State machine: Draft→…→Signed→Queued→Sent→Delivered→Accepted/Rejected. Transport ≠ business. Optimistic version на переход. После Signed документ immutable — правка = новая version. Timeout = Unknown, не Rejected. Callback сначала raw inbox + unique message id.</p>
-            <p><b>K8s:</b> startup / live (без тяжёлой БД) / ready. Миграции — Job+lock, expand/contract при rolling. <b>RED+</b>: signature errors по class, duration по stage, outbox age, certificate_expiry. Не клади document_id в Prometheus labels.</p>
+            <p>State machine: транспортная доставка и бизнес-приёмка — отдельные признаки. Callback может прийти до ACK; поздний ACK/timeout не откатывает бизнес-результат. Проверенный callback, inbox и допустимый переход — одна транзакция. После Signed правка создаёт новую версию. Timeout = Unknown, не Rejected.</p>
+            <p><b>K8s:</b> startup даёт бюджет на запуск, liveness диагностирует локальное состояние, которое исправит рестарт, readiness управляет обычным входящим трафиком, но не consumer. Миграции — Job+lock, expand/contract при rolling. <b>RED+</b>: signature errors по class, duration по stage, outbox age, certificate_expiry. Не клади document_id в Prometheus labels.</p>
           </div>
         </details>
       </article>
@@ -2869,19 +3147,15 @@ public ref struct Parser                       // ref struct: никогда н�
           <div class="a">
 <p class="why"><b>Уровень:</b> medium</p>
 <h4>Как отвечать (устно, 1–3 мин):</h4>
-<p>Короткий ответ: <b>циклы для .NET GC — не проблема</b>. .NET использует не подсчёт ссылок (как COM или <code>shared_ptr</code> в C++), а <b>трассирующий сборщик (mark and compact)</b>. GC начинает с <b>корней</b> и помечает всё достижимое. Всё, до чего нельзя добраться от корней, — мусор, даже если объекты ссылаются друг на друга. Цикл A↔B без внешних ссылок будет собран.</p>
-<p><b>Корни (roots):</b> локальные переменные и параметры в активных стек-фреймах (с учётом того, где JIT считает переменную «живой»), регистры, статические поля, GC handles (включая pinned и <code>GCHandle</code>), очередь финализации (f-reachable).</p>
-<p><b>Поколения.</b> Gen0, Gen1, Gen2. Большинство объектов умирают молодыми, поэтому Gen0 собирается часто и дёшево. Объекты от 85 000 байт попадают в <b>LOH</b>: он собирается вместе с Gen2 и по умолчанию не компактится, что даёт фрагментацию. Есть ещё <b>POH</b> (pinned object heap) для закреплённых буферов. Режимы: Workstation и Server GC, а также background GC для Gen2, чтобы уменьшить паузы.</p>
+<p>Короткий ответ: <b>циклы для .NET GC — не проблема</b>. Он трассирует ссылки от корней, а не считает их. Цикл A↔B без пути от корней не удерживает сам себя; сборка зависит от поколения и не обещает немедленно вернуть память ОС.</p>
+<p><b>Корни (roots):</b> живые по данным JIT ссылки в стеке/регистрах, статические поля, сильные и закрепляющие GC handles, объекты в очереди на выполнение финализатора. Слабый handle сам по себе объект не удерживает.</p>
+<p><b>Поколения.</b> Gen0, Gen1, Gen2. Большинство объектов умирают молодыми, поэтому Gen0 обычно собирается чаще и дешевле. По умолчанию объект целиком от 85 000 байт идёт в <b>LOH</b>: она собирается с Gen2 и обычно не уплотняется. <b>POH</b> — для объектов, выделенных там как закреплённые; закрепление существующего объекта не переносит его в POH. Background GC для Gen2 уменьшает паузы, но не убирает их.</p>
 <p><b>Откуда тогда утечки в .NET?</b> Объект <b>остаётся достижимым</b> от корня, хотя логически не нужен:</p>
-<ul><li>подписка на событие статического или долгоживущего объекта (издатель держит делегат, делегат держит подписчика);</li><li>статические коллекции и кэши без ограничения размера и TTL;</li><li>таймеры, которые не остановлены;</li><li>замыкания, захватившие больше, чем нужно;</li><li>captive dependency в DI;</li><li>неуправляемые ресурсы без <code>Dispose</code>.</li></ul>
-<p>Нюанс для демо: в Debug-сборке JIT продлевает жизнь локальных переменных до конца метода, поэтому «доказательство» через <code>WeakReference</code> честно работает в Release.</p>
+<ul><li>подписка на событие статического или долгоживущего объекта (издатель держит делегат, делегат держит подписчика);</li><li>статические коллекции и кэши без ограничения размера и TTL;</li><li>живой таймер или замыкание, удерживающее ненужное состояние;</li><li>captive dependency в DI.</li></ul>
+<p>Неосвобождённые нативные ресурсы — отдельный класс утечек. В демонстрации GC изолируем создание цикла в отдельном неинлайнящемся методе, чтобы локальные ссылки не оставались корнями у вызывающего кода.</p>
 <h4>Пример / код:</h4>
-<pre>sealed class Node
-{
-    public Node? Other;
-    public byte[] Payload = new byte[1024];
-}
-
+<pre>[System.Runtime.CompilerServices.MethodImpl(
+    System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
 static WeakReference CreateCycle()
 {
     var a = new Node();
@@ -2892,10 +3166,13 @@ static WeakReference CreateCycle()
 }
 
 var wr = CreateCycle();
-GC.Collect();
-GC.WaitForPendingFinalizers();
-GC.Collect();
-Console.WriteLine(wr.IsAlive);      // False (Release): цикл недостижим от корней → собран
+GC.Collect();                      // только для демонстрации
+Console.WriteLine(wr.IsAlive);      // False: цикл недостижим от корней → собран
+
+sealed class Node
+{
+    public Node? Other;
+}
 
 // Реальная утечка — не цикл, а достижимость от корня:
 public static class PriceFeed
@@ -2913,9 +3190,9 @@ public sealed class PriceWidget : IDisposable
 <h4>Не говорить</h4>
 <ul><li>«В .NET подсчёт ссылок».</li><li>«Циклы вызывают утечки, поэтому нужно обнулять ссылки».</li><li>«<code>GC.Collect()</code> нужно вызывать для освобождения памяти».</li><li>«Финализатор — это деструктор, вызывается сразу».</li><li>«Утечек памяти в .NET не бывает».</li></ul>
 <h4>Follow-up</h4>
-<p>1. <i>«Чем финализатор отличается от <code>Dispose</code>?»</i> — «<code>Dispose</code> вызывается детерминированно, кодом. Финализатор — недетерминированно, потоком финализации. Объект с финализатором переживает минимум одну лишнюю сборку и продвигается в старшее поколение. Паттерн: <code>Dispose</code> + <code>GC.SuppressFinalize</code>, финализатор только как страховка для неуправляемых ресурсов. Лучше вообще использовать <code>SafeHandle</code>».
-2. <i>«Как найти утечку памяти в проде?»</i> — «<code>dotnet-counters</code> (рост Gen2 и heap size после сборок), затем <code>dotnet-gcdump</code> или <code>dotnet-dump</code> и сравнение двух снимков: какие типы растут и через какие корни они удерживаются (<code>gcroot</code>)».
-3. <i>«Как бороться с LOH-фрагментацией?»</i> — «Переиспользовать буферы через <code>ArrayPool&lt;T&gt;.Shared</code>, <code>RecyclableMemoryStream</code>, не создавать большие временные массивы. При необходимости — разовое <code>GCSettings.LargeObjectHeapCompactionMode = CompactOnce</code>».</p>
+<p>1. <i>«Чем финализатор отличается от <code>Dispose</code>?»</i> — «GC не вызывает <code>Dispose</code>: ресурс освобождаем явно, например через <code>using</code>. Объект, ожидающий финализации, переживает обнаружившую его сборку; время вызова финализатора не гарантировано. Для нативного дескриптора предпочти <code>SafeHandle</code>».
+2. <i>«Как найти утечку памяти в проде?»</i> — «Сопоставлю темп аллокаций, паузы, живую кучу после сопоставимых полных сборок и RSS. Если живёт всё больше объектов, сравню два снимка типов и найду пути от корней в дампе (<code>gcroot</code>)».
+3. <i>«Как бороться с LOH-фрагментацией?»</i> — «Переиспользовать буферы, например через <code>ArrayPool&lt;T&gt;.Shared</code>. После замеров можно запросить одно уплотнение <code>GCSettings.LargeObjectHeapCompactionMode = CompactOnce</code> на следующей блокирующей сборке Gen2; это не фоновая операция без паузы».</p>
 <p>---</p>
           </div>
         </details>
@@ -3008,8 +3285,8 @@ var dict = new Dictionary&lt;string, int&gt;(StringComparer.OrdinalIgnoreCase);
 <p class="why"><b>Уровень:</b> hard</p>
 <h4>Как отвечать (устно, 1–3 мин):</h4>
 <p>Нет: <b><code>await</code> внутри <code>lock</code> — ошибка компиляции CS1996</b>. Причина не в прихоти компилятора, а в семантике.</p>
-<p><code>lock</code> разворачивается в <code>Monitor.Enter</code>/<code>Monitor.Exit</code>, а <code>Monitor</code> <b>привязан к потоку (thread-affine)</b>: освободить блокировку может только тот поток, который её взял. После <code>await</code> продолжение может выполниться <b>на другом потоке пула</b>. В ASP.NET Core нет <code>SynchronizationContext</code>, так что это обычная ситуация. Тогда <code>Monitor.Exit</code> на чужом потоке бросит <code>SynchronizationLockException</code>, а исходная блокировка останется висеть: получится deadlock.</p>
-<p>Если обойти компилятор и вызвать <code>Monitor.Enter</code>/<code>Exit</code> вручную вокруг <code>await</code>, код скомпилируется, но будет сломан. Иногда он работает «по случайности», когда операция завершилась синхронно, что делает баг особенно коварным. То же касается нового типа <code>System.Threading.Lock</code> (.NET 9): он тоже thread-affine, и через <code>await</code> его держать нельзя.</p>
+<p>Для обычного объекта <code>lock</code> разворачивается в <code>Monitor.Enter</code>/<code>Monitor.Exit</code>. <code>Monitor</code> привязан к потоку: после ручного захвата и <code>await</code> продолжение может сменить поток, тогда <code>Exit</code> бросит <code>SynchronizationLockException</code>, а монитор останется захваченным. Если продолжение вернётся в тот же поток, другая логическая операция на нём всё равно может войти в реентерабельный монитор, пока первая ждёт.</p>
+<p>При статическом типе <code>System.Threading.Lock</code> C# 13 / .NET 9 использует <code>EnterScope</code>; такой <code>lock</code> запрещён напрямую в <code>async</code>-методе (CS9217), даже без <code>await</code> в блоке. Для короткой секции вынеси её в синхронный метод. Приведение к <code>object</code> переключает примитив на Monitor и не синхронизируется с <code>EnterScope</code> на том же объекте.</p>
 <p>Вторая причина — дизайн. Держать блокировку на время I/O, которое длится десятки миллисекунд или секунды, значит сериализовать всех и рисковать deadlock.</p>
 <p><b>Решения:</b></p>
 <ul><li><b><code>SemaphoreSlim(1, 1)</code> + <code>await WaitAsync()</code></b> с <code>Release()</code> в <code>finally</code>. У семафора нет привязки к потоку. Но он <b>не реентерабельный</b>: повторный вход из той же логической цепочки даёт deadlock.</li><li><b>Перестроить код:</b> под <code>lock</code> выполнять только быструю синхронную работу с памятью (прочитать и обновить состояние), а <code>await</code> делать вне блокировки.</li><li><b>Сериализация через очередь:</b> <code>Channel&lt;T&gt;</code> с одним читателем (актор-подобный подход).</li><li><b>Между инстансами сервиса</b> in-process блокировки не помогают совсем. Нужна распределённая блокировка (Redis, advisory lock в PostgreSQL) с fencing token или оптимистичная конкурентность в БД.</li></ul>
@@ -3040,14 +3317,11 @@ public sealed class TokenProvider(HttpClient http)
 
     public async Task&lt;string&gt; GetAsync(CancellationToken ct)
     {
-        if (_token is not null &amp;&amp; DateTimeOffset.UtcNow &lt; _expiresAt)
-            return _token;                                   // быстрый путь без блокировки
-
         await _gate.WaitAsync(ct);                           // ВНЕ try: если бросит, Release не нужен
         try
         {
             if (_token is not null &amp;&amp; DateTimeOffset.UtcNow &lt; _expiresAt)
-                return _token;                               // double-check после ожидания
+                return _token;                               // читаем оба поля только под gate
 
             var resp = await http.GetFromJsonAsync&lt;TokenResponse&gt;(&quot;/token&quot;, ct);
             _token = resp!.AccessToken;
@@ -3063,28 +3337,16 @@ public sealed class TokenProvider(HttpClient http)
 
 public sealed record TokenResponse(string AccessToken, int ExpiresIn);
 
-// 4) Альтернатива: короткий lock только на память, await — снаружи
-private readonly object _sync = new();
-private readonly List&lt;Item&gt; _pending = new();
-
-public async Task FlushAsync(CancellationToken ct)
-{
-    Item[] batch;
-    lock (_sync)
-    {
-        batch = _pending.ToArray();
-        _pending.Clear();
-    }
-    await _repository.SaveAsync(batch, ct);
-}
+// 4) Альтернатива: зафиксировать immutable snapshot под lock,
+// сделать I/O снаружи, затем проверить версию перед изменением состояния.
 </pre>
-<p><i>В реальном коде поля <code>_token</code> и <code>_expiresAt</code> на быстром пути лучше объединить в один неизменяемый объект и читать атомарно; здесь упрощено.</i></p>
+<p><i>Если замер покажет, что нужен fast path без gate, опубликуй один неизменяемый объект «токен + срок» через Volatile.Write и прочитай через Volatile.Read (см. OPR2).</i></p>
 <h4>Не говорить</h4>
 <ul><li>«Можно, если очень надо, через <code>Monitor.Enter</code>».</li><li>«<code>lock</code> асинхронный, если внутри async-метод».</li><li>«Использую <code>Mutex</code>»: он тоже thread-affine, плюс тяжёлый объект ядра ОС.</li><li>«<code>SemaphoreSlim</code> реентерабельный».</li><li>«<code>lock</code> защищает между подами».</li></ul>
 <h4>Follow-up</h4>
 <p>1. <i>«Почему <code>SemaphoreSlim</code> не реентерабельный и чем это опасно?»</i> — «У него нет понятия владельца, это просто счётчик. Если метод под семафором вызывает другой метод, который берёт тот же семафор, — вечное ожидание. Решение: разделить публичный API и внутренние методы, которые предполагают, что блокировка уже взята».
-2. <i>«Как сделать блокировку по ключу (по <code>orderId</code>)?»</i> — «<code>ConcurrentDictionary&lt;TKey, SemaphoreSlim&gt;</code> с подсчётом ссылок и удалением неиспользуемых, иначе словарь будет расти бесконечно. Либо готовая библиотека, например AsyncKeyedLock, либо striped lock: массив из N семафоров, индекс — хэш ключа по модулю N».
-3. <i>«А если сервис развёрнут в 10 подах?»</i> — «In-process блокировка бесполезна. Варианты: оптимистичная конкурентность (<code>xmin</code> или rowversion, <code>UPDATE ... WHERE version = @v</code>), <code>SELECT ... FOR UPDATE</code>, <code>pg_advisory_xact_lock</code>, Redis-lock с TTL и fencing token. Лучше всего — партиционирование по ключу через Kafka, чтобы один ключ всегда обрабатывал один консьюмер».</p>
+2. <i>«Как сделать блокировку по ключу (по <code>orderId</code>)?»</i> — «Для предсказуемой памяти — striped lock: массив из N семафоров, индекс — нормализованный хэш ключа по модулю N, коллизии сериализуются. Со словарём важно согласовать получение и удаление gate, иначе для одного ключа одновременно появятся два разных семафора».
+3. <i>«А если сервис развёрнут в 10 подах?»</i> — «Локальная блокировка не защищает между подами. Для инварианта в БД использую UNIQUE, условный UPDATE, row/advisory lock или Serializable по типу задачи. Kafka помогает маршрутизировать по ключу, но не заменяет ограничение БД и идемпотентность при повторе или rebalance».</p>
 <p>---</p>
           </div>
         </details>
@@ -3104,10 +3366,10 @@ public async Task FlushAsync(CancellationToken ct)
 <p class="why"><b>Уровень:</b> medium</p>
 <h4>Как отвечать (устно, 1–3 мин):</h4>
 <p><code>SemaphoreSlim</code> — лёгкий семафор внутри процесса со счётчиком разрешений и <b>асинхронным ожиданием</b> <code>WaitAsync</code>. Два главных сценария:<br>1. <b>Взаимоисключение в async-коде:</b> <code>new SemaphoreSlim(1, 1)</code> как асинхронная замена <code>lock</code>.<br>2. <b>Ограничение параллелизма (throttling, bulkhead):</b> <code>new SemaphoreSlim(N, N)</code> — не больше N одновременных обращений к БД, внешнему API или тяжёлой операции.</p>
-<p><b>Правильный паттерн:</b> <code>await WaitAsync(ct)</code> <b>до</b> <code>try</code>, <code>Release()</code> в <code>finally</code>. Если положить <code>WaitAsync</code> внутрь <code>try</code>, а ожидание отменится (<code>OperationCanceledException</code>), <code>finally</code> вызовет <code>Release()</code>, хотя разрешение не было получено. Счётчик «распухнет», и ограничение сломается. При наличии <code>maxCount</code> получите <code>SemaphoreFullException</code>, без него — молча превышенный лимит.</p>
+<p><b>Правильный паттерн:</b> <code>await WaitAsync(ct)</code> <b>до</b> <code>try</code>, <code>Release()</code> в <code>finally</code>. Лишний Release после отмены может пустить лишнего участника; <code>SemaphoreFullException</code> возникает лишь при попытке поднять счётчик выше максимума, а не при каждом ошибочном release.</p>
 <p><b>Перегрузка с таймаутом</b> возвращает <code>bool</code>, и его нужно проверять: при <code>false</code> разрешение не получено, вызывать <code>Release</code> нельзя.</p>
 <p><b>Подводные камни:</b></p>
-<ul><li><b>Нет владельца:</b> <code>Release</code> может вызвать любой поток. Это гибко, но ошибки не ловятся.</li><li><b>Нет реентерабельности</b>, поэтому вложенный захват приводит к deadlock.</li><li><b>Не межпроцессный.</b> Для межпроцессной синхронизации есть <code>Semaphore</code>/<code>Mutex</code> ОС, а между подами нужна распределённая блокировка.</li><li><b>Нет гарантии строгого FIFO</b> для ожидающих.</li><li><b>Ожидание без таймаута и токена</b> может висеть вечно. В highload лучше быстро отказать (fail fast), чем копить очередь.</li><li><b>Семафор на каждый вызов</b> (<code>new SemaphoreSlim</code> внутри метода) бессмыслен: экземпляр должен быть общим, обычно полем singleton-сервиса.</li></ul>
+<ul><li><b>Нет владельца:</b> <code>Release</code> может вызвать любой поток; потерю баланса разрешений исключает вызывающий код.</li><li><b>Нет реентерабельности:</b> вложенный захват занятого gate может зависнуть.</li><li><b>Область действия:</b> один экземпляр семафора внутри процесса. Между pod защищаем сам инвариант: например, атомарным изменением в общей БД.</li><li><b>Нет гарантии строгого FIFO</b> для ожидающих.</li><li><b>Ожидание:</b> ограничивай очередь и время ожидания по бюджету запроса; не создавай новый gate для каждого вызова.</li></ul>
 <p><b>Альтернативы</b> в зависимости от задачи: <code>Parallel.ForEachAsync</code> с <code>MaxDegreeOfParallelism</code> для обработки коллекции, <code>Channel&lt;T&gt;</code> с N воркерами, <code>ConcurrencyLimiter</code> из <code>System.Threading.RateLimiting</code>, bulkhead в Polly/Resilience pipeline.</p>
 <h4>Пример / код:</h4>
 <pre>// Bulkhead: не больше 10 одновременных вызовов внешнего API, ждать не дольше 2 секунд
@@ -3149,7 +3411,7 @@ finally
 await Parallel.ForEachAsync(
     skuIds,
     new ParallelOptions { MaxDegreeOfParallelism = 10, CancellationToken = ct },
-    async (id, token) =&gt; await client.GetStockAsync(id, token));
+    async (id, token) =&gt; { await client.GetStockAsync(id, token); });
 </pre>
 <h4>Не говорить</h4>
 <ul><li>«<code>SemaphoreSlim</code> — то же самое, что <code>lock</code>, только async» без оговорки про реентерабельность и владельца.</li><li>«<code>Release</code> можно всегда вызывать в <code>finally</code>».</li><li>«Он работает между процессами и подами».</li><li>«Ставлю <code>Wait()</code> в async-коде»: это синхронная блокировка потока пула.</li><li>«Создаю семафор в каждом методе».</li></ul>
@@ -3175,12 +3437,12 @@ await Parallel.ForEachAsync(
           <div class="a">
 <p class="why"><b>Уровень:</b> medium</p>
 <h4>Как отвечать (устно, 1–3 мин):</h4>
-<p><b>Captive dependency</b> — ситуация, когда сервис с <b>более долгим</b> временем жизни захватывает зависимость с <b>более коротким</b>. Классика — <b>Singleton, который зависит от Scoped</b>, например от <code>DbContext</code>. Singleton создаётся один раз, получает в конструктор один экземпляр <code>DbContext</code> и держит его <b>всё время жизни приложения</b>. Последствия:</p>
-<ul><li><code>DbContext</code> <b>не потокобезопасен</b>: параллельные запросы будут ломать его с <code>InvalidOperationException</code> («A second operation was started...»);</li><li>change tracker растёт бесконечно, получается утечка памяти и устаревшие данные;</li><li>соединения и транзакции живут не так, как ожидается;</li><li>данные пользователя одного запроса могут «утечь» в другой, если scoped-сервис хранит контекст запроса (tenant, user).</li></ul>
-<p>Аналогичные случаи: Scoped зависит от Transient со состоянием (это обычно нормально), Singleton держит Transient <code>IDisposable</code>. Отдельная проблема — разрешение scoped-сервиса <b>из корневого провайдера</b>: он фактически становится singleton.</p>
-<p><b>Защита:</b> встроенный контейнер умеет проверять это через <code>ValidateScopes</code> и <code>ValidateOnBuild</code>. В окружении Development они включены по умолчанию, и приложение падает при старте или при первом разрешении с «Cannot consume scoped service ... from singleton ...». В Production проверки по умолчанию выключены (ради скорости старта), поэтому баг может доехать до прода, если такой граф не создавался в dev.</p>
+<p><b>Captive dependency</b> — долгоживущий сервис удерживает зависимость дольше предполагаемого lifetime. Встроенный DI: transient — на разрешение, scoped — на scope (часто один HTTP-запрос), singleton — на корневой provider. Singleton с <code>DbContext</code> отклоняется при валидации scope; без неё захваченный scoped может удерживаться до остановки provider.</p>
+<ul><li><code>DbContext</code> не потокобезопасен: параллельные операции могут бросить <code>InvalidOperationException</code>, а отсутствие исключения не делает их безопасными.</li><li>Длительное удержание контекста может нарастить change tracker и вернуть устаревшее состояние.</li><li>Если сервис хранит tenant/user, возможен перенос состояния между запросами.</li></ul>
+<p>Захваченный transient используется столько же, сколько держит его потребитель. Disposable transient, разрешённый из root, контейнер может удерживать для освобождения до остановки.</p>
+<p><b>Защита:</b> <code>ValidateScopes</code> ловит известные нарушения границы scope; <code>ValidateOnBuild</code> проверяет построение известных графов, но не исполняет произвольные фабрики. Типичные шаблоны включают эти проверки в Development; точные defaults зависят от хоста и версии. Для интервью: включаю явно и тестирую фабрики.</p>
 <p><b>Исправления:</b></p>
-<ul><li>Выровнять времена жизни: сделать потребителя Scoped.</li><li>В singleton или <code>BackgroundService</code> внедрять <code>IServiceScopeFactory</code> и создавать scope на каждую единицу работы.</li><li>Для EF Core — <code>IDbContextFactory&lt;T&gt;</code> и короткоживущий контекст на операцию.</li><li>Для <code>HttpClient</code> — <code>IHttpClientFactory</code>. Есть похожая ловушка: typed client, внедрённый в singleton, удерживает handler навсегда, и не работает ротация DNS. Решение — <code>SocketsHttpHandler</code> с <code>PooledConnectionLifetime</code> или не делать typed client singleton.</li></ul>
+<ul><li>Выровнять времена жизни: сделать потребителя Scoped.</li><li>В singleton или <code>BackgroundService</code> внедрять <code>IServiceScopeFactory</code> и создавать scope на каждую независимую единицу работы; не переносить из scope необработанные задачи или scoped-объекты.</li><li>Для EF Core — <code>IDbContextFactory&lt;T&gt;</code> и короткоживущий контекст на операцию; освобождает его вызывающий код.</li><li>У typed <code>HttpClient</code> пожизненный захват в singleton мешает фабричной ротации handler. Берём клиент из <code>IHttpClientFactory</code> по мере работы или задаём осознанное время жизни соединений (<code>PooledConnectionLifetime</code>) для долгоживущего клиента.</li></ul>
 <h4>Пример / код:</h4>
 <pre>// ПРОБЛЕМА
 builder.Services.AddDbContext&lt;AppDbContext&gt;(o =&gt; o.UseNpgsql(cs));   // Scoped
@@ -3255,19 +3517,19 @@ public sealed class PriceReader(IDbContextFactory&lt;AppDbContext&gt; factory)
           <div class="a">
 <p class="why"><b>Уровень:</b> hard</p>
 <h4>Как отвечать (устно, 1–3 мин):</h4>
-<p>Проблема — <b>dual write</b>. Сервис должен сохранить заказ в БД и опубликовать событие в Kafka. Это две разные системы без общей транзакции. Если сначала БД, потом Kafka, и процесс упал между ними — событие потеряно. Если наоборот — событие о заказе, которого нет. Сделать «транзакцию на двоих» через 2PC с Kafka нельзя, да и не нужно.</p>
+<p>Проблема — <b>dual write</b>. Сервис должен сохранить заказ в БД и опубликовать событие в Kafka. Независимые записи: при «БД → Kafka» падение оставляет заказ без события, при обратном порядке — событие о незафиксированном заказе. Обычная Kafka-транзакция не может включить PostgreSQL.</p>
 <p><b>Outbox:</b> в <b>одной локальной транзакции БД</b> пишем бизнес-данные и запись в таблицу <code>outbox</code> (тип события, ключ, payload, id сообщения). Атомарность гарантирует БД. Отдельный <b>relay</b> (фоновый процесс) читает неотправленные записи, публикует в Kafka и помечает их отправленными. Варианты relay:</p>
-<ul><li><b>Polling:</b> <code>SELECT ... FOR UPDATE SKIP LOCKED</code> батчами.</li><li><b>CDC (Debezium)</b> читает WAL PostgreSQL. Меньше нагрузки на запросы, сохраняет порядок коммитов, но это отдельная инфраструктура.</li></ul>
-<p><b>Гарантия — at-least-once.</b> Relay может упасть после публикации, но до отметки в БД, и тогда событие уйдёт повторно. Поэтому <b>консьюмеры обязаны быть идемпотентными</b>: inbox или таблица обработанных <code>message_id</code> в той же транзакции, что и бизнес-изменение, либо естественная идемпотентность (<code>UPSERT</code>, проверка версии).</p>
-<p><b>Порядок:</b> ключ сообщения — id агрегата (<code>orderId</code>), тогда все события заказа попадут в одну партицию. Внутри relay публикуем по порядку для одного ключа. При нескольких инстансах relay с <code>SKIP LOCKED</code> порядок по ключу может нарушиться, поэтому либо один активный relay (leader election), либо шардинг outbox по ключу.</p>
-<p><b>Настройки продьюсера:</b> <code>Acks = All</code>, <code>EnableIdempotence = true</code>, чтобы ретраи продьюсера не плодили дубли и не меняли порядок внутри партиции.</p>
+<ul><li><b>Polling:</b> <code>SELECT ... FOR UPDATE SKIP LOCKED</code> для конкурентного отбора доступных записей, не для строгого FIFO.</li><li><b>CDC (Debezium)</b> читает изменения из WAL PostgreSQL без polling таблицы; отдельно следим за отставанием и удержанием WAL.</li></ul>
+<p><b>Доставка — at-least-once при успешных ретраях и сохранении записи.</b> Падение после ACK брокера до отметки в БД вызывает повтор того же <code>message_id</code>. Consumer подтверждает offset после коммита локальной транзакции с inbox и эффектом. Естественная идемпотентность подходит только если повтор не меняет результат, например версионированное обновление снимка.</p>
+<p><b>Порядок:</b> ключ <code>orderId</code> направляет запись в ту же partition при стабильной маршрутизации, но сам не упорядочивает публикации по версии. Relay должен отправлять версии одного агрегата последовательно и не пропускать ещё не отправленную версию; один экземпляр не исправит неверный порядок отбора. При нескольких relay нужен явный контроль по ключу или восстановление порядка на приёмнике.</p>
+<p><b>Настройки продьюсера:</b> <code>Acks = All</code> подтверждается по ISR с учётом <code>min.insync.replicas</code>; <code>EnableIdempotence = true</code> защищает от дублей внутренних повторов продьюсера, не от повторной отправки самим relay.</p>
 <p><b>Эксплуатация:</b> чистка или партиционирование таблицы outbox, метрики лага (возраст самой старой неотправленной записи), алерт на рост лага.</p>
 <p>Почему не транзакции Kafka: они атомарно связывают чтение и запись <b>внутри Kafka</b> (consume-transform-produce), но не охватывают PostgreSQL.</p>
 <h4>Пример / код:</h4>
 <pre>// 1) Бизнес-операция + outbox в ОДНОЙ транзакции (один SaveChanges = одна транзакция)
 public async Task CreateOrderAsync(CreateOrder cmd, CancellationToken ct)
 {
-    var order = Order.Create(cmd);
+    var order = Order.Create(cmd); // Id уже назначен доменом, не генерируется при INSERT.
     db.Orders.Add(order);
     db.Outbox.Add(new OutboxMessage
     {
@@ -3281,52 +3543,44 @@ public async Task CreateOrderAsync(CreateOrder cmd, CancellationToken ct)
     await db.SaveChangesAsync(ct);
 }
 
-// 2) Relay
-public sealed class OutboxRelay(
-    IServiceScopeFactory scopes,
-    IProducer&lt;string, string&gt; producer,
-    ILogger&lt;OutboxRelay&gt; log) : BackgroundService
+// 2) Один проход учебного relay. Транзакция держит блокировки во время ProduceAsync.
+// Внешний цикл ограничивает batch и I/O, обрабатывает ошибки и повторяет с backoff;
+// альтернативно короткий claim/lease (OPR4).
+async Task&lt;int&gt; PublishBatchAsync(CancellationToken ct)
 {
-    protected override async Task ExecuteAsync(CancellationToken ct)
+    await using var scope = scopes.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();
+    await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+    var batch = await db.Outbox
+        .FromSqlRaw(&quot;&quot;&quot;
+            SELECT * FROM outbox
+            WHERE published_at IS NULL
+            ORDER BY id
+            LIMIT 100
+            FOR UPDATE SKIP LOCKED
+            &quot;&quot;&quot;)
+        .AsTracking()
+        .ToListAsync(ct);
+
+    foreach (var m in batch)
     {
-        while (!ct.IsCancellationRequested)
+        await producer.ProduceAsync(m.Topic, new Message&lt;string, string&gt;
         {
-            await using var scope = scopes.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-
-            var batch = await db.Outbox
-                .FromSqlRaw(&quot;&quot;&quot;
-                    SELECT * FROM outbox
-                    WHERE published_at IS NULL
-                    ORDER BY id
-                    LIMIT 100
-                    FOR UPDATE SKIP LOCKED
-                    &quot;&quot;&quot;)
-                .ToListAsync(ct);
-
-            foreach (var m in batch)
+            Key = m.Key,
+            Value = m.Payload,
+            Headers = new Headers
             {
-                await producer.ProduceAsync(m.Topic, new Message&lt;string, string&gt;
-                {
-                    Key = m.Key,
-                    Value = m.Payload,
-                    Headers = new Headers
-                    {
-                        { &quot;message-id&quot;, m.MessageId.ToByteArray() },
-                        { &quot;type&quot;, Encoding.UTF8.GetBytes(m.Type) }
-                    }
-                }, ct);
-                m.PublishedAt = DateTime.UtcNow;
+                { &quot;message-id&quot;, m.MessageId.ToByteArray() },
+                { &quot;type&quot;, Encoding.UTF8.GetBytes(m.Type) }
             }
-
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-
-            if (batch.Count == 0)
-                await Task.Delay(TimeSpan.FromMilliseconds(200), ct);
-        }
+        }, ct);
+        m.PublishedAt = DateTime.UtcNow;
     }
+
+    await db.SaveChangesAsync(ct);
+    await tx.CommitAsync(ct);
+    return batch.Count;
 }
 
 // Продьюсер
@@ -3337,18 +3591,27 @@ var producerConfig = new ProducerConfig
     EnableIdempotence = true
 };
 </pre>
-<pre>-- 3) Идемпотентный консьюмер: inbox в той же транзакции, что и бизнес-изменение
+<pre>-- 3) Inbox имеет UNIQUE(consumer_name, message_id).
 BEGIN;
-INSERT INTO inbox(message_id, received_at) VALUES (@messageId, now())
-ON CONFLICT (message_id) DO NOTHING;
--- если вставлено 0 строк → дубль: COMMIT и коммит offset без обработки
-UPDATE stock SET reserved = reserved + @qty WHERE sku_id = @skuId;
-COMMIT;
+WITH accepted AS (
+  INSERT INTO inbox(consumer_name, message_id, received_at)
+  VALUES (:consumer_name, :message_id, now())
+  ON CONFLICT (consumer_name, message_id) DO NOTHING
+  RETURNING message_id
+), applied AS (
+  UPDATE stock SET reserved = reserved + :qty
+  WHERE sku_id = :sku_id AND EXISTS (SELECT 1 FROM accepted)
+  RETURNING sku_id
+)
+SELECT EXISTS(SELECT 1 FROM accepted) AS is_new,
+       EXISTS(SELECT 1 FROM applied) AS effect_applied;
+-- is_new=true и effect_applied=false: ROLLBACK, offset не подтверждаем.
+-- Дубль либо успешный эффект: COMMIT, затем продвижение offset.
 </pre>
 <h4>Не говорить</h4>
-<ul><li>«Пишем в БД, потом в Kafka, в <code>try/catch</code> ретраим»: падение процесса это не лечит.</li><li>«Kafka-транзакции решают проблему с БД».</li><li>«Outbox даёт exactly-once» без оговорок. Корректно: at-least-once плюс идемпотентность дают эффективно exactly-once обработку.</li><li>«Порядок гарантирован всегда» без ключа партиционирования и одного relay на ключ.</li><li>«Таблицу outbox не чистим».</li></ul>
+<ul><li>«Пишем в БД, потом в Kafka, в <code>try/catch</code> ретраим»: падение процесса это не лечит.</li><li>«Kafka-транзакции решают проблему с БД».</li><li>«Outbox даёт exactly-once»: inbox позволяет применить конкретный эффект БД один раз на стабильный id в пределах хранения dedup. Сеть и внешние эффекты не покрыты.</li><li>«Один relay на ключ сам гарантирует порядок»: нужен отбор по порядку версий; при смене владельца по-прежнему возможен поздний дубль.</li><li>«Таблицу outbox не чистим».</li></ul>
 <h4>Follow-up</h4>
-<p>1. <i>«Polling или CDC?»</i> — «Polling проще: только SQL и код, хорошо при умеренных объёмах, задержка — интервал опроса. CDC (Debezium) даёт меньшую задержку, порядок коммитов и нулевую нагрузку от опроса, но это Kafka Connect, мониторинг слотов репликации и риск разрастания WAL, если коннектор встал».
+<p>1. <i>«Polling или CDC?»</i> — «Polling проще в эксплуатации при умеренных объёмах. CDC не опрашивает таблицу outbox, но требует мониторинга коннектора и слотов репликации: отставание удерживает WAL. Из порядка в источнике нельзя автоматически вывести порядок обработки между Kafka-партициями».
 2. <i>«Что если консьюмер упал после обработки, но до коммита offset?»</i> — «Получит сообщение снова. Inbox-таблица (или идемпотентный UPSERT в той же транзакции) отбросит дубль. Offset коммитим только после успешного коммита в БД».
 3. <i>«Как это связано с сагой?»</i> — «Outbox — транспорт надёжной доставки событий для шагов саги. Каждый шаг — локальная транзакция плюс outbox, при неудаче публикуется компенсирующее событие (отменить резерв, вернуть деньги)».</p>
 <p>---</p>
@@ -3442,11 +3705,11 @@ return 0
           <div class="a">
 <p class="why"><b>Уровень:</b> medium</p>
 <h4>Как отвечать (устно, 1–3 мин):</h4>
-<p>В <b>одной consumer group</b> каждая партиция назначается <b>максимум одному</b> консьюмеру. При 2 партициях и 3 консьюмерах два консьюмера получат по партиции, а <b>третий будет простаивать</b>. Он не получает сообщений, но участвует в группе как горячий резерв: если один из активных упадёт или уйдёт, после <b>rebalance</b> резервный заберёт его партицию.</p>
-<p>Отсюда главное правило: <b>параллелизм потребления в группе ограничен числом партиций</b>. Добавлять консьюмеров сверх числа партиций бесполезно. Нужен больший параллелизм — нужно больше партиций или параллельная обработка внутри консьюмера.</p>
-<p>Если консьюмеры в <b>разных группах</b>, каждая группа получает <b>все</b> сообщения топика независимо (pub/sub). Это другой сценарий.</p>
-<p>Нюансы, которые стоит сказать сразу:<br>1. <b>Порядок</b> гарантирован только внутри партиции. Сообщения с одним ключом (<code>orderId</code>) попадают в одну партицию и обрабатываются по порядку.<br>2. <b>Увеличение партиций</b> меняет отображение «ключ → партиция» (hash(key) % N). Для существующих ключей новые сообщения могут уйти в другую партицию, и порядок по ключу на переходе ломается. Число партиций закладывают с запасом заранее.<br>3. <b>Параллельная обработка внутри консьюмера</b> (воркеры по hash ключа) сохраняет порядок по ключу. Но коммитить offset можно только до последнего <b>непрерывно</b> обработанного сообщения.<br>4. <b>Rebalance</b> останавливает потребление. Смягчают его <code>CooperativeSticky</code> assignor, static membership (<code>group.instance.id</code>) для рестартов подов, новый протокол группы (KIP-848) в свежих версиях Kafka.<br>5. В новых версиях Kafka развиваются <b>share groups</b> (KIP-932, «очереди»), где сообщения одной партиции могут обрабатывать несколько консьюмеров, но без гарантии порядка. Это пока не мейнстрим в проде.</p>
-<p>Отсюда практический вывод для деплоя: число реплик консьюмера в Kubernetes ≤ числа партиций, иначе вы платите за простаивающие поды. Исключение — осознанный горячий резерв.</p>
+<p>В <b>обычной consumer group</b> каждая партиция в текущем назначении принадлежит <b>не более чем одному</b> консьюмеру. При 2 партициях и 3 одинаковых подписчиках минимум один простаивает; при сбое после <b>rebalance</b> он может получить партицию.</p>
+<p>Для такой подписки число consumer с назначением ограничено числом партиций. Больше throughput: увеличить число партиций или параллелить независимые эффекты внутри consumer. Это разные способы масштабирования.</p>
+<p><b>Разные группы</b> читают подписанные партиции независимо: у каждой свои committed offsets, а старт зависит от доступной истории и политики reset.</p>
+<p>Нюансы:<br>1. <b>Порядок</b> относится к логу одной партиции; порядок эффектов обеспечивает обработчик.<br>2. <b>Увеличение числа партиций</b> при hash(key) % N может перенаправить новые события старого ключа в другую партицию. Старые записи не перемещаются.<br>3. <b>Параллельный consumer</b> коммитит позицию после обработанного префикса полученных записей по partition, не максимальный завершившийся offset; численные пропуски в логе нормальны.<br>4. <b>Rebalance</b> может приостановить обработку части или всех назначений в зависимости от протокола и стратегии; старые in-flight операции не прекращаются автоматически. Static membership требует уникального стабильного <code>group.instance.id</code>.<br>5. <b>Share groups</b> — отдельный режим в поддерживаемых версиях, не основание применять к обычной группе чужие гарантии.</p>
+<p>Если каждый pod содержит одного consumer этого топика, реплики сверх числа партиций не увеличат Kafka throughput. При общем Deployment учитывай другие топики, HTTP-работу и намеренный резерв.</p>
 <h4>Пример / код:</h4>
 <pre>topic: orders.events   (P0, P1)
 group: order-processor
@@ -3457,17 +3720,18 @@ group: order-processor
 
 C2 упал → rebalance → C3 ◄── P1
 
-group: analytics (отдельная группа) → получает ВСЕ сообщения P0 и P1 независимо
+group: analytics → читает P0 и P1 независимо со своей позиции и в пределах retention
 </pre>
-<pre>var config = new ConsumerConfig
+<pre>// Классическая группа и последовательный handler, ограниченный по времени.
+// Для долгого handler нужен отдельный poll loop с ограниченным in-flight (OPR5).
+var config = new ConsumerConfig
 {
     BootstrapServers = &quot;kafka:9092&quot;,
     GroupId = &quot;order-processor&quot;,
     AutoOffsetReset = AutoOffsetReset.Earliest,
     EnableAutoCommit = true,              // фоновый коммит СОХРАНЁННЫХ offset-ов
     EnableAutoOffsetStore = false,        // сохраняем offset вручную только после обработки
-    PartitionAssignmentStrategy = PartitionAssignmentStrategy.CooperativeSticky,
-    GroupInstanceId = Environment.GetEnvironmentVariable(&quot;POD_NAME&quot;) // static membership
+    PartitionAssignmentStrategy = PartitionAssignmentStrategy.CooperativeSticky
 };
 
 using var consumer = new ConsumerBuilder&lt;string, string&gt;(config)
@@ -3479,21 +3743,27 @@ using var consumer = new ConsumerBuilder&lt;string, string&gt;(config)
 
 consumer.Subscribe(&quot;orders.events&quot;);
 
-while (!ct.IsCancellationRequested)
+try
 {
-    var cr = consumer.Consume(ct);
-    await handler.HandleAsync(cr.Message, ct);   // идемпотентно (inbox)
-    consumer.StoreOffset(cr);                    // at-least-once: offset после обработки
+    while (!ct.IsCancellationRequested)
+    {
+        var cr = consumer.Consume(ct);
+        await handler.HandleAsync(cr.Message, ct); // устойчивый эффект, идемпотентно
+        try { consumer.StoreOffset(cr); }
+        catch (KafkaException e) when (e.Error.Code == ErrorCode.Local_State)
+        {
+            log.LogWarning(e, "Offset не сохранён; возможен replay после rebalance");
+        }
+    }
 }
-
-consumer.Close();                                // корректный выход из группы
+finally { consumer.Close(); }
 </pre>
 <h4>Не говорить</h4>
 <ul><li>«Сообщения распределятся между тремя консьюмерами по кругу».</li><li>«Третий консьюмер будет получать дубли».</li><li>«Kafka гарантирует порядок во всём топике».</li><li>«Просто увеличим партиции, ничего не сломается».</li><li>«Auto-commit по умолчанию, и всё надёжно»: offset может закоммититься до обработки, и при падении сообщение потеряется.</li></ul>
 <h4>Follow-up</h4>
 <p>1. <i>«Как выбрать число партиций?»</i> — «От целевой пропускной способности: суммарный throughput / throughput одного консьюмера, с запасом на рост в 2–3 раза, потому что увеличивать потом болезненно для порядка. При этом слишком много партиций увеличивает нагрузку на брокеры, время rebalance и число открытых файлов».
-2. <i>«Как не потерять и не задублировать сообщения?»</i> — «Не потерять: offset только после успешной обработки, <code>acks=all</code> и idempotent producer на стороне записи. Дубли при at-least-once неизбежны, их гасит идемпотентный консьюмер (inbox, UPSERT, версии)».
-3. <i>«Что делать с “ядовитым” сообщением, которое всегда падает?»</i> — «Ограниченные ретраи с backoff, затем отправка в DLQ (или retry-топики) с метаданными ошибки, коммит offset и алерт. Иначе одна запись навсегда блокирует партицию».</p>
+2. <i>«Как снизить риск потерь и дублей?»</i> — «Offset только после устойчивого эффекта; надёжность записи зависит от репликации, ISR и retention. Повтор возможен; эффект защищаем inbox или проверкой версии».
+3. <i>«Что делать с ядовитой записью?»</i> — «Ограниченные ретраи и алерт. Если контракт допускает DLQ, коммит исходного offset только после устойчивой записи в DLQ; при строгом порядке по ключу сначала определяем, можно ли пропускать запись».</p>
 <p>---</p>
           </div>
         </details>
@@ -3745,7 +4015,7 @@ IQueryable&lt;T&gt;   → провайдер (EF), Expression trees → SQL</pre
             </ul>
 
             <h4>lock vs Monitor</h4>
-            <p><code>lock(obj) { }</code> — синтаксический сахар над <code>Monitor.Enter/Exit</code> с try/finally. Отдельный Monitor даёт <code>Wait/Pulse</code> (условие ожидания).</p>
+            <p>Для обычного <code>object</code> lock разворачивается в <code>Monitor.Enter/Exit</code> с try/finally; <code>Wait/Pulse</code> работают с тем же монитором. В C# 13 / .NET 9 <code>lock</code> над <code>System.Threading.Lock</code> использует <code>EnterScope</code>, не Monitor. Механизмы не взаимозаменяемы даже на одном объекте.</p>
 <pre>lock (_gate) {
   while (!_ready) Monitor.Wait(_gate); // отпустил lock и спит
   // ...
@@ -3797,8 +4067,10 @@ finally {
 
 // или: сначала await IO без блокировки, потом короткий lock на обновление памяти
 var data = await LoadAsync(ct);
-lock (_gate) { _cache = data; }</pre>
-            <p class="why">Фраза: «Для async — SemaphoreSlim.WaitAsync / Channel. Обычный lock только вокруг синхронной короткой критической секции».</p>
+lock (_gate) {
+  if (data.Version &gt; _cacheVersion) { _cache = data; _cacheVersion = data.Version; }
+}</pre>
+            <p class="why">Если I/O вне lock, старый ответ может приехать последним: сравни версию перед записью. Если I/O нужен внутри async-критической секции — SemaphoreSlim.WaitAsync или очередь.</p>
           </div>
         </details>
       </article>
@@ -3978,7 +4250,7 @@ return db;</pre>
           </summary>
           <div class="a">
             <p>«Как GC обрабатывает циклические ссылки A→B→A?»</p>
-            <p><b>Ответ:</b> .NET GC — tracing (пометки от корней: стек, статики, handles). Если до цикла <b>нет пути от GC roots</b>, оба объекта считаются мусором, цикл не мешает.</p>
+            <p><b>Ответ:</b> GC трассирует ссылки от корней. Цикл без пути от корней не удерживает сам себя; статический издатель может удерживать подписчика через делегат. Высокий RSS после сборки сам по себе не доказывает утечку.</p>
             <p>Это не классический refcount (там циклы проблема). Поэтому «утечка» чаще из-за <b>живого события/статической подписки/кэша</b>, а не из-за A↔B.</p>
           </div>
         </details>
@@ -4019,10 +4291,10 @@ return db;</pre>
           </summary>
           <div class="a">
 <pre>Transient  — новый объект на каждый resolve
-Scoped     — один на request (HTTP scope)
-Singleton  — один на всё приложение</pre>
-            <p><b>Капкан:</b> Singleton захватил Scoped (например DbContext) → утечки/баги между запросами.</p>
-            <p><b>Правило:</b> Singleton зависит только от Singleton. Scoped может зависеть от Transient/Scoped. DbContext — Scoped.</p>
+Scoped     — один на scope (HTTP-запрос — частный случай)
+Singleton  — один на корневой provider для этой регистрации</pre>
+            <p><b>Капкан:</b> ValidateScopes отклоняет scoped в singleton. Без проверки scoped из root доживает до dispose provider. Singleton может захватить transient, но использует тот же экземпляр, поэтому важны его состояние и потокобезопасность.</p>
+            <p><b>На практике:</b> DbContext — на единицу работы. Для параллельной обработки в worker создаём независимые scope или контексты через фабрику, не делим один DbContext.</p>
           </div>
         </details>
       </article>
@@ -4267,9 +4539,9 @@ INCLUDE (cve_id, cvss);</pre>
 
             <h4>Изоляции (коротко)</h4>
             <ul>
-              <li>Read Committed (default PG) — не видишь незакоммиченное; non-repeatable read возможен.</li>
-              <li>Repeatable Read — снимок на транзакцию.</li>
-              <li>Serializable — ещё строже, возможны serialization failures → retry.</li>
+              <li><b>Read Committed</b> (default PostgreSQL): обычный SELECT видит снимок на начало команды с собственными изменениями; два SELECT могут увидеть разное. При конкурентном UPDATE условие WHERE для изменённой строки проверяется вновь. Read Uncommitted в PostgreSQL ведёт себя как Read Committed.</li>
+              <li><b>Repeatable Read</b>: снимок на первую команду чтения/модификации; фантомов в PostgreSQL нет, но write skew возможен. Конкурентное изменение целевой строки тоже может вызвать 40001.</li>
+              <li><b>Serializable</b>: успешно завершённые Serializable-транзакции эквивалентны некоторому последовательному порядку. При 40001 повторяй транзакцию целиком, с чтениями и бизнес-решением, не отдельную команду. Все писатели инварианта должны соблюдать выбранный протокол; внешние эффекты не делаем до коммита.</li>
             </ul>
 
             <h4>Каверзы</h4>
@@ -4297,12 +4569,12 @@ WHERE id &gt; @last ORDER BY id LIMIT 50;</pre>
           <div class="a">
             <ul>
               <li>Topic делится на <b>partitions</b> — единица параллелизма и упорядоченности.</li>
-              <li>Внутри <b>одной</b> partition порядок сохраняется.</li>
-              <li>В одной consumer group: <b>одна partition → один consumer</b>. 2 partitions + 3 consumers ⇒ один idle.</li>
+              <li>Внутри <b>одной</b> partition лог упорядочен по offset.</li>
+              <li>В обычной подписке группы partition назначена не более чем одному участнику; 2 partitions + 3 участника с одинаковой подпиской ⇒ минимум один idle.</li>
               <li>Другая group читает тот же topic независимо (свой offset).</li>
-              <li>Ключ сообщения определяет partition → все события одного userId/orderId идут в одну partition (если так задумали).</li>
+              <li>Ключ события обычно маршрутизирует его в одну partition при стабильном partitioner и наборе партиций. Порядок записи в лог не равен порядку эффектов внутри приложения.</li>
             </ul>
-            <p class="why">Параллелизм группы ≤ число partitions. Хочешь больше throughput — планируй partitions заранее.</p>
+            <p class="why">Число участников группы с назначением ограничено числом партиций подписки; параллелизм обработки внутри участника — отдельное решение.</p>
           </div>
         </details>
       </article>
@@ -4319,17 +4591,17 @@ WHERE id &gt; @last ORDER BY id LIMIT 50;</pre>
           </summary>
           <div class="a">
             <ul>
-              <li><b>At-most-once:</b> могу потерять, не дублирую (commit offset до обработки).</li>
-              <li><b>At-least-once:</b> не теряю, могу дублировать (обработал → потом commit). Самый частый прод-вариант + <b>идемпотентный</b> handler.</li>
-              <li><b>Exactly-once:</b> в Kafka — в основном <b>Kafka→Kafka</b> через idempotent producer + transactions + <code>read_committed</code>. Запись в Postgres/HTTP сама по себе «магически exactly-once» <b>не становится</b>.</li>
+              <li><b>At-most-once:</b> если закоммитить следующую позицию до обработки, падение может пропустить запись; это не устраняет бизнес-дубли, уже записанные в лог.</li>
+              <li><b>At-least-once:</b> после устойчивой обработки коммитим позицию; при падении до commit возможен повтор. Соблюдаем retention, префикс успешных записей и идемпотентность эффекта.</li>
+              <li><b>Exactly-once для Kafka→Kafka:</b> выходные записи и входные offsets включены в одну Kafka-транзакцию, downstream читает <code>read_committed</code>. Postgres/HTTP в неё не входят.</li>
             </ul>
             <h4>Idempotent producer</h4>
             <p>PID + sequence на partition → ретраи продюсера не плодят дубли в логе. Это не заменяет идемпотентность твоего consumer в БД.</p>
             <h4>Что делать с внешним сайд-эффектом</h4>
-<pre>// at-least-once + upsert по business key
-await db.UpsertOrderAsync(evt.OrderId, evt, ct);
-await consumer.StoreOffsetAsync(...); // или auto-commit после успеха</pre>
-            <p>Или transactional outbox: пишешь в БД событие в той же транзакции, что бизнес-данные → отдельный publisher в Kafka.</p>
+<pre>// Последовательная обработка; EnableAutoCommit=true, EnableAutoOffsetStore=false.
+await handler.ApplyOnceAsync(cr.Message, ct); // эффект + inbox; метод ждёт DB commit
+consumer.StoreOffset(cr);                     // сохраняет позицию для фонового commit</pre>
+            <p>Inbox защищает входящий эффект БД от replay. Outbox решает другую задачу: надёжно фиксирует исходящее намерение вместе с бизнес-данными. В обработчике Kafka→БД→Kafka могут понадобиться оба.</p>
           </div>
         </details>
       </article>
@@ -4348,7 +4620,7 @@ await consumer.StoreOffsetAsync(...); // или auto-commit после успе�
             <ul>
               <li><b>Rebalance</b> — перераздача partitions при join/leave consumer. Долгий processing без poll → можно вылететь из группы.</li>
               <li><b>Consumer lag</b> — насколько consumer отстаёт от конца лога. Главная метрика здоровья.</li>
-              <li><b>Log compaction</b> — для changelog/справочников: хранит последний value по ключу (не весь history).</li>
+              <li><b>Log compaction</b> — асинхронно удаляет старые значения по ключу; при чтении могут быть несколько версий, пропуски offsets и tombstones. Не рассчитывай читать только последнее значение.</li>
               <li><b>Retention</b> — сколько времени/байтов хранить обычный event log.</li>
             </ul>
           </div>
@@ -6962,20 +7234,29 @@ end: push eax      ; сейчас 0x44A</pre>
         <a href="https://enigmai.ru/interview/kaspersky/backend-kaspersky-guide/" target="_blank" rel="noopener">Enigma 2026</a> ·
         <a href="https://careers.kaspersky.ru/" target="_blank" rel="noopener">careers.kaspersky</a>
       </p>
-      <p style="margin-top:8px">Файл: <code>kaspersky-interview-workbook/index.html</code> — открой в браузере. Печать → PDF работает.</p>
+      <p style="margin-top:8px">Открой <code>index.html</code> в браузере. Для PDF сначала выбери нужный фильтр и открой карточки, потом запусти печать.</p>
     </footer>
   </div>
 
   <script>
     const search = document.getElementById('search');
     const filters = document.getElementById('filters');
-    let active = 'ozonhr';
+    const linkedReview = document.getElementById(location.hash.slice(1))?.closest('section[data-section^="review"]');
+    let active = linkedReview ? 'review' : 'ozonhr';
+
+    function updateFilterButtons() {
+      filters.querySelectorAll('button[data-filter]').forEach(button => {
+        const selected = button.dataset.filter === active;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+    }
 
     function apply() {
       const q = (search.value || '').trim().toLowerCase();
       document.querySelectorAll('.card').forEach(card => {
         const tags = (card.dataset.tags || '').split(/\s+/);
-        const text = card.innerText.toLowerCase();
+        const text = q ? card.textContent.toLowerCase() : '';
         const tagOk = active === 'all' || tags.includes(active) ||
           (active==='ml' && tags.includes('ml')) ||
           (active==='shadow' && tags.includes('shadow')) ||
@@ -7007,7 +7288,7 @@ end: push eax      ; сейчас 0x44A</pre>
       const btn = e.target.closest('button[data-filter]');
       if (!btn) return;
       active = btn.dataset.filter;
-      filters.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      updateFilterButtons();
       apply();
     });
     search.addEventListener('input', apply);
@@ -7015,6 +7296,7 @@ end: push eax      ; сейчас 0x44A</pre>
       document.querySelectorAll('.card:not(.hidden) details').forEach(d => d.open = true);
     document.getElementById('collapseAll').onclick = () =>
       document.querySelectorAll('details').forEach(d => d.open = false);
+    updateFilterButtons();
     apply();
   </script>
 </body>
