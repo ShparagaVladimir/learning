@@ -170,6 +170,20 @@
       color: #d7f5e5;
       font-size: 0.92rem;
     }
+    /* Ссылки в зелёных блоках ответа: дефолтный синий на #12251c нечитаем */
+    .a a,
+    .a a:visited {
+      color: cornsilk;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+    .a a:hover {
+      color: #fff8dc;
+    }
+    .a a:active {
+      color: #fffef0;
+    }
     .a ul, .a ol { margin: 8px 0 0 18px; padding: 0; }
     .a li { margin: 4px 0; }
     .a pre {
@@ -216,6 +230,9 @@
       color: var(--muted);
       font-size: 0.82rem;
     }
+    a { color: var(--accent); }
+    a:visited { color: #6bb8e0; }
+    a:hover { color: #5cc8f0; }
     footer a { color: var(--accent); }
     .hidden { display: none !important; }
     .review-table-wrap { overflow-x: auto; }
@@ -397,6 +414,8 @@
             </ol>
             <p>Открой каждую → прочитай «Ядро / Пример / Caveat» → закрой экран → скажи ответ вслух без подсказки.</p>
             <p>Частый вопрос Ozon: <a href="#ofail-list"><b>OF-L — рост List при 11-м элементе</b></a> (полный разбор памяти).</p>
+            <p>Пачка «открытий» как List=_items: <a href="#ofail-aha"><b>OF-AHA — неочевидные факты CLR/коллекций</b></a> (чем оперировать на follow-up).</p>
+            <p>Сложность «на пальцах»: <a href="#ofail-bigo"><b>OF-BIGO — почему sorted/unsorted разный поиск</b></a>.</p>
             <p>Дальше: <a href="#ofail6">OF6</a> структуры+Big O · <a href="#ofail7">OF7</a> потоки · <a href="#oprep">OPREP</a>.</p>
           </div>
         </details>
@@ -467,7 +486,7 @@
               <li><b>Куча (heap) как структура</b> — дерево для быстрого «достать минимум/максимум» (priority queue). Не путать с <b>managed heap</b> GC!</li>
               <li><b>Граф</b> — узлы + рёбра (связи). Соцсеть, зависимости пакетов, маршруты.</li>
               <li><b>BFS</b> — обход «в ширину» (очередь). <b>DFS</b> — «в глубину» (стек/рекурсия).</li>
-              <li><b>Big O</b> — оценка «как растёт время/память при росте N». O(1) — константа, O(n) — линейно, O(log n) — как деление пополам, O(n²) — вложенные циклы.</li>
+              <li><b>Big O</b> — оценка «как растёт время/память при росте N». O(1) — константа, O(n) — линейно, O(log n) — как деление пополам, O(n²) — вложенные циклы. Почему поиск по отсортированному быстрее — <a href="#ofail-bigo">OF-BIGO</a>.</li>
               <li><b><code>Dictionary</code> / хеш-таблица</b> — ключ→значение в среднем O(1).</li>
               <li><b>Concurrent*</b> (<code>ConcurrentDictionary</code>, <code>ConcurrentQueue</code>) — потокобезопасные коллекции: несколько потоков могут трогать без твоего внешнего <code>lock</code> (внутри свои примитивы).</li>
               <li><b><code>Channel&lt;T&gt;</code></b> — очередь для producer/consumer с async-ожиданием и лимитом размера (backpressure).</li>
@@ -5530,13 +5549,19 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
             </div>
 
             <h4>1. Что такое List на самом деле</h4>
-            <p><code>List&lt;T&gt;</code> — <b>не</b> связный список узлов. Это обёртка над <b>массивом</b> в managed heap:</p>
+            <p><b>Ментальная модель (запомнить одной картинкой):</b> <code>List&lt;T&gt;</code> — обычный <b>объект</b> в куче. Внутри него поле <code>_items</code> — это <b>обычный массив</b> <code>T[]</code> (тот же вид, что <code>new T[n]</code>). Плюс счётчики. Снаружи — удобный API (<code>Add</code>/<code>Count</code>), под капотом — массив + рост.</p>
+<pre><code>переменная list ──►  [ объект List&lt;T&gt; в куче ]
+                         │
+                         ├─ _items ──►  [ T | T | T | … ]   ← обычный Array / T[]
+                         ├─ _size (= Count)
+                         └─ _version (ломает foreach при мутации)</code></pre>
+            <p><code>List&lt;T&gt;</code> — <b>не</b> связный список узлов (это <code>LinkedList&lt;T&gt;</code>). Это class-обёртка над массивом:</p>
 <pre><code>List&lt;T&gt;
-  _items: T[]     // буфер в куче
+  _items: T[]     // буфер в куче — обычный массив
   _size:  int     // Count — сколько элементов «живо»
   _version: int   // для детекта изменений во время foreach</code></pre>
             <p><b>Count</b> — сколько элементов ты «положил». <b>Capacity</b> — сколько ячеек физически выделено в <code>_items.Length</code>. Всегда <code>Count ≤ Capacity</code>.</p>
-            <p><b>Ассоциация:</b> List — коробка с пронумерованными отделениями (массив). Count — сколько отделений занято вещами. Capacity — сколько отделений в коробке вообще. Когда вещи не влезают — покупают коробку побольше и перекладывают.</p>
+            <p><b>Ассоциация:</b> List — коробка (объект) с пронумерованными отделениями внутри (массив). Count — сколько отделений занято. Capacity — сколько отделений в коробке. Когда не влезает — покупают коробку побольше и перекладывают.</p>
 
             <h4>2. Два разных «объявили 10»</h4>
             <ul>
@@ -5624,6 +5649,98 @@ ArrayList + int    → внутри object[]              — boxing ДА (ст�
             <p><b>Ассоциация:</b> List — папка (ссылка на папку). Внутри — лист бумаги с клетками (массив). В клетках могут лежать монеты целиком (<code>int</code>/struct) или записки-адреса на сейфы (ссылки на объекты). Папка ссылочная ≠ каждая монета обёрнута в сейф.</p>
 
             <p><b>Итог одной фразой:</b> 11-й элемент не «втискивается в те же 10 ячеек» — список выделяет больший массив, копирует старое, пишет новое; старый буфер отдаёт GC.</p>
+            <p>Рядом: <a href="#ofail-aha">OF-AHA</a> — такие же «открытия» (Dictionary, string, async, foreach, LOH…).</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start gloss kasp" id="ofail-aha">
+        <details open>
+          <summary>
+            <div class="n">OF-AHA</div>
+            <div>
+              <div class="q">Неочевидные факты CLR/коллекций — чем оперировать на follow-up</div>
+              <div class="tag">открытия · собес</div>
+            </div>
+            <div class="src">пачка как List=_items</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Зачем эта карточка:</b> это уровень «я понимаю под капотом», не учебник. На follow-up достаточно одной фразы из факта + один caveat. Стартовая точка той же серии — <a href="#ofail-list">OF-L</a> (List = объект + обычный <code>T[]</code>).</p>
+            </div>
+
+            <h4>0. Картинка, с которой всё началось</h4>
+<pre><code>List&lt;T&gt; = объект в куче
+            └─ _items: T[]   ← обычный массив (Array), не «магия List»
+            └─ Count / Capacity / рост ×2</code></pre>
+            <p>Дальше — соседние открытия того же калибра.</p>
+
+            <h4>1. Dictionary тоже «массив + рост», только с хэшем</h4>
+            <p>Внутри не «магическая таблица», а примерно: массив <b>buckets</b> + массив <b>entries</b> (ключ, значение, hash, next). При заполнении ~75% (load factor) — <b>рехеш</b>: новые массивы больше, все ключи раскладывают заново. Add amortized O(1), редкий рост дорогой — как у List.</p>
+            <p><b>Фраза на собес:</b> «Dictionary — два массива + цепочки коллизий; рост = новая аллокация и переразложение, не “бесплатное место”.»</p>
+            <p><b>Caveat:</b> мутировать поля объекта-<b>ключа</b> после Insert — сломанный GetHashCode/Equals → ключ «пропал». Ключ должен быть стабилен (лучше immutable / string / int).</p>
+
+            <h4>2. HashSet ≈ Dictionary без значения</h4>
+            <p><code>HashSet&lt;T&gt;</code> — та же идея buckets/entries, только хранит ключ без TValue. Contains/Add — O(1) amortized. Не путать с <code>SortedSet</code> (дерево, O(log n), порядок).</p>
+
+            <h4>3. Remove / Clear у List <b>не</b> отдают Capacity</h4>
+            <p><code>RemoveAt</code>, <code>Clear</code> уменьшают Count, но массив <code>_items</code> часто остаётся прежнего размера. Память «внутри списка» живёт, пока не <code>TrimExcess()</code> или пока список не умрёт для GC. После <code>Clear</code> у reference-типов ячейки ещё и обнуляют (чтобы не держать объекты).</p>
+            <p><b>Фраза:</b> «Count — логика, Capacity — физика буфера; Clear ≠ free.»</p>
+
+            <h4>4. StringBuilder — «List символов»</h4>
+            <p>У <code>StringBuilder</code> свой буфер (чанки/массив char) и Capacity. <code>Append</code> пишет в буфер; при нехватке — рост. <code>ToString()</code> — уже <b>новый</b> неизменяемый <code>string</code>. Поэтому в цикле: SB, не <code>s += …</code>.</p>
+
+            <h4>5. string неизменяем + интернирование</h4>
+            <ul>
+              <li>Любая «правка» строки → часто <b>новый</b> объект в куче. Старый ждёт GC, если на него нет ссылок.</li>
+              <li>Литералы и явно интернированные строки могут жить в <b>intern pool</b> — один экземпляр на одинаковый текст. Поэтому <code>lock("hello")</code> опасен: лочишь общий объект.</li>
+              <li><code>==</code> у string перегружен (сравнение содержимого); для «тот же объект?» — <code>ReferenceEquals</code> / <code>object.ReferenceEquals</code>.</li>
+            </ul>
+
+            <h4>6. foreach по List ≠ foreach по IEnumerable</h4>
+            <p><code>List&lt;T&gt;.GetEnumerator()</code> возвращает <b>struct</b>-enumerator → в типичном <code>foreach</code> по конкретному List <b>нет</b> аллокации на enumerator. Если метод принимает <code>IEnumerable&lt;T&gt;</code> и внутри foreach — часто boxing enumerator / вызов через интерфейс → лишняя аллокация. На hot path важен конкретный тип или <code>Span</code>/<code>for</code> по индексу.</p>
+
+            <h4>7. async-метод ≈ компилятор генерит state machine</h4>
+            <p><code>async Task Foo()</code> — не «просто пометка». Компилятор делает класс/структуру машины состояний: локали становятся полями, <code>await</code> — точка продолжения. Часто это <b>аллокация в куче</b> (плюс продолжение на контексте). Пустой <code>async</code> «для красоты» — цена. Синхронно готовый результат иногда лучше <code>Task.FromResult</code> / <code>ValueTask</code> (осторожно с многократным await ValueTask).</p>
+            <p><b>Рядом:</b> <code>yield return</code> — тоже state machine (итератор), отложенное выполнение.</p>
+
+            <h4>8. Замыкание (closure) — скрытый объект в куче</h4>
+            <p>Лямбда, которая читает локальную переменную, заставляет компилятор создать <b>display-class</b> и положить переменную туда. «Просто лямбда» = аллокация + продление жизни захваченного. Классика бага: захват счётчика цикла (в старых foreach / неправильном for) — все колбэки видят одно значение.</p>
+
+            <h4>9. params T[] — аллокация на каждый вызов</h4>
+            <p><code>void Log(params object[] args)</code> при вызове <code>Log(a,b,c)</code> каждый раз делает <code>new object[] { a,b,c }</code> (и boxing value types). На hot path — перегрузки без params или <code>ReadOnlySpan&lt;T&gt;</code> (современный .NET).</p>
+
+            <h4>10. Массив ковариантен — ловушка типов</h4>
+<pre><code>string[] s = { "a" };
+object[] o = s;      // компилируется (array covariance)
+o[0] = 42;           // ArrayTypeMismatchException в runtime</code></pre>
+            <p>У generic <code>List&lt;string&gt;</code> так нельзя присвоить в <code>List&lt;object&gt;</code> — generics инвариантны. Это плюс безопасности.</p>
+
+            <h4>11. LOH — «большие» объекты (≥ ~85 KB)</h4>
+            <p>Массивы/объекты от порога Large Object Heap аллоцируются отдельно. Реже компактируются (зависит от настроек GC) → фрагментация, если часто выделять/бросать большие буферы. Паттерн: пул буферов (<code>ArrayPool&lt;T&gt;.Shared</code>), не <code>new byte[1_000_000]</code> в цикле.</p>
+
+            <h4>12. Boxing появляется не «потому что List», а «потому что object/интерфейс»</h4>
+            <p>Уже в OF-L §9. Добавка: даже <code>Point p; IEquatable&lt;Point&gt; eq = p;</code> — boxing, если не constrained/generic путь. <code>List&lt;Point&gt;.Contains</code> при правильном <code>IEquatable&lt;T&gt;</code> может обойтись без boxing.</p>
+
+            <h4>13. lock — это Monitor на sync-block объекта</h4>
+            <p><code>lock(gate)</code> ≈ <code>Monitor.Enter/Exit</code> на <b>конкретном объекте</b>. Лочить <code>this</code>, <code>typeof(T)</code>, string-литерал — делить замок с чужим кодом. Свой <code>private readonly object _gate = new()</code>. <code>await</code> внутри <code>lock</code> нельзя — бери <code>SemaphoreSlim</code>.</p>
+
+            <h4>14. Dispose ≠ GC; финализатор — страховка</h4>
+            <p>GC забирает память managed. Нативные ручки / таймеры / стримы — <code>IDisposable</code>. Финализатор — «если забыли Dispose», дорогой и отложенный; после нормального Dispose — <code>GC.SuppressFinalize(this)</code>. Подробнее — <a href="#ofail3">OF3</a>.</p>
+
+            <h4>Шпаргалка «одна фраза» (проговорить вслух)</h4>
+            <ol>
+              <li>List = объект + обычный <code>T[]</code> + Count/Capacity.</li>
+              <li>Dictionary = buckets/entries + рехеш при load factor.</li>
+              <li>Clear не освобождает Capacity; TrimExcess — да.</li>
+              <li>string immutable; SB — буфер как у List.</li>
+              <li>foreach(List) — struct enumerator; через IEnumerable — часто аллокация.</li>
+              <li>async/yield/лямбда — часто скрытый объект в куче.</li>
+              <li>params и boxing int→object — тихие аллокации.</li>
+              <li>Большой массив → LOH; пул лучше new в цикле.</li>
+              <li>lock на приватный объект; await → SemaphoreSlim.</li>
+            </ol>
+            <p><b>Как учить:</b> закрой экран → по каждому пункту 20–30 сек своими словами → открой и сверь caveat.</p>
           </div>
         </details>
       </article>
@@ -5942,6 +6059,124 @@ while (Interlocked.CompareExchange(ref _count, n + 1, n) != n);</code></pre>
         </details>
       </article>
 
+      <article class="card" data-tags="ozon ozonhr algo algos senior theory fail start gloss kasp" id="ofail-bigo">
+        <details open>
+          <summary>
+            <div class="n">OF-BIGO</div>
+            <div>
+              <div class="q">Сложность на пальцах: почему поиск по sorted и unsorted разный</div>
+              <div class="tag">Big O · поиск · выборка</div>
+            </div>
+            <div class="src">база под OF9 / live-coding</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Коротко для собеса (60 сек):</b> «Big O — как растёт число шагов при росте N, без констант и железа. В неотсортированном массиве элемент может быть где угодно → в худшем случае смотрим все N ячеек → O(n). Если массив отсортирован — можно делить пополам (бинарный поиск): каждый шаг отбрасывает половину → O(log n). Порядок не бесплатный: чтобы его получить, обычно платишь сортировкой O(n log n). Если много поисков — один раз отсортировал и дальше дёшево; если один поиск — линейный часто выгоднее, чем сортировать ради binary. Для частых “есть ли ключ?” ещё быстрее hash: Dictionary/HashSet ≈ O(1) avg.»</p>
+            </div>
+
+            <h4>1. Что вообще значит «сложность»</h4>
+            <p>Не «миллисекунды на моём ноуте», а <b>сколько операций roughly</b>, когда данных станет в 10 / 100 / 1000 раз больше.</p>
+<pre><code>N = 1_000_000 элементов
+
+O(1)      ≈ 1 шаг          (взял arr[i], словарь по ключу)
+O(log n)  ≈ 20 шагов       (2^20 ≈ 1M — деление пополам)
+O(n)      ≈ 1_000_000      (пройти массив)
+O(n log n)≈ 20M            (хорошая сортировка)
+O(n²)     ≈ 10^12          (вложенные циклы — обычно смерть)</code></pre>
+            <p><b>Ассоциация:</b> Big O — не спидометр машины, а «насколько длиннее дорога, если городов стало в 10 раз больше».</p>
+            <ul>
+              <li><b>Худший случай</b> (обычно на собесе) — элемент в конце / отсутствует.</li>
+              <li><b>Средний</b> — «в типичном раскладе».</li>
+              <li><b>Amortized</b> — редкий дорогой шаг размазан по многим дешёвым (рост List).</li>
+            </ul>
+
+            <h4>2. Неотсортированный массив → только линейный поиск → O(n)</h4>
+<pre><code>массив:  [7, 2, 9, 4, 1]   ищем 4
+
+шаг1: 7 ≠ 4
+шаг2: 2 ≠ 4
+шаг3: 9 ≠ 4
+шаг4: 4 = 4  ✓</code></pre>
+            <p>Порядок хаотичный: <b>нет правила</b> «слева меньше / справа больше». Середина ни о чём не говорит. Остаётся смотреть ячейки одну за другой.</p>
+            <p>Худший случай: элемента нет или он последний → <b>N сравнений → O(n)</b>.</p>
+            <p>То же для «выборки» без доп. структуры:</p>
+            <ul>
+              <li>найти <b>конкретное</b> значение — O(n);</li>
+              <li>найти <b>минимум / максимум</b> — тоже O(n) (один проход: иного способа нет, каждый элемент мог быть минимумом);</li>
+              <li>«есть ли дубликаты» наивно — O(n²) двумя циклами, или O(n) с HashSet.</li>
+            </ul>
+
+            <h4>3. Отсортированный массив → бинарный поиск → O(log n)</h4>
+<pre><code>массив:  [1, 2, 4, 7, 9]   ищем 7   (уже по возрастанию)
+
+low=0, high=4
+середина index 2 → 4
+  7 &gt; 4  ⇒ всё слева от середины ОТБРАСЫВАЕМ
+  остаётся [7, 9]
+
+середина → 7  ✓</code></pre>
+            <p>Порядок даёт <b>инвариант</b>: если цель больше середины — она только справа; если меньше — только слева. Каждый шаг режет область поиска пополам.</p>
+<pre><code>N=16 → максимум ~4 шага
+N=1M → максимум ~20 шагов
+N=1G → максимум ~30 шагов</code></pre>
+            <p>Потому и пишут <b>O(log n)</b> (обычно log₂). Это не «магия sorted», а использование свойства порядка.</p>
+            <p><b>Ассоциация:</b> книга с номерами страниц по порядку — открыл середину, понял в какую половину идти. Книга с перепутанными страницами — только листать всё.</p>
+
+            <h4>4. Почему нельзя binary на неотсортированном</h4>
+<pre><code>[7, 2, 9, 4, 1]  ищем 1
+середина = 9
+1 &lt; 9  ⇒ «иди влево» → смотришь [7, 2] — а единица справа!
+Алгоритм врёт, потому что инвариант порядка сломан.</code></pre>
+            <p>Итог: <b>алгоритм зависит от структуры/свойства данных</b>. Sorted — свойство. Нет свойства — нет O(log n) этим способом.</p>
+
+            <h4>5. Цена порядка: сортировка vs много поисков</h4>
+            <table>
+              <thead><tr><th>Сценарий</th><th>Стратегия</th><th>Сложность</th></tr></thead>
+              <tbody>
+                <tr><td>1 поиск, массив сырой</td><td>линейный</td><td>O(n)</td></tr>
+                <tr><td>1 поиск, но сначала отсортировать</td><td>sort + binary</td><td>O(n log n) + O(log n) ≈ <b>дороже</b></td></tr>
+                <tr><td>много поисков по одному массиву</td><td>1× sort, потом binary</td><td>O(n log n) + k·O(log n)</td></tr>
+                <tr><td>очень много «есть ли ключ?»</td><td>HashSet / Dictionary</td><td>постройка O(n), запрос O(1) avg</td></tr>
+                <tr><td>нужен порядок + поиск</td><td>SortedSet / дерево</td><td>O(log n) на операцию</td></tr>
+              </tbody>
+            </table>
+            <p><b>Фраза Senior:</b> «Сортировка — предоплата. Бинарный поиск окупается, когда запросов много или порядок уже есть (индекс БД, sorted input).»</p>
+
+            <h4>6. «Выборка» — не только «найти число»</h4>
+            <ul>
+              <li><b>Min/Max в неотсортированном</b> — O(n), одного прохода достаточно; binary тут не помогает (экстремум не обязан быть «в середине логики поиска по значению» — он на краю <i>после</i> сортировки).</li>
+              <li><b>Min/Max в уже отсортированном по возрастанию</b> — O(1): первый / последний элемент.</li>
+              <li><b>k-й по величине</b> (напр. медиана): наивно sort O(n log n) + взять [k]; умнее Quickselect avg O(n); через кучу top-k часто O(n log k).</li>
+              <li><b>Contains в List</b> — O(n); в отсортированном массиве binary O(log n); в HashSet O(1) avg.</li>
+            </ul>
+<pre><code>Одна и та же «выборка», разная цена:
+
+List&lt;int&gt; / T[] сырой     Contains / IndexOf     O(n)
+T[] отсортированный       BinarySearch           O(log n)
+HashSet / Dictionary      Contains / TryGetValue O(1) avg
+SortedSet                 Contains               O(log n) + порядок</code></pre>
+
+            <h4>7. Связь с .NET (чтобы не оторвать от практики)</h4>
+            <ul>
+              <li><code>Array.IndexOf</code> / <code>List.Contains</code> — линейный, массив <b>не обязан</b> быть sorted.</li>
+              <li><code>Array.BinarySearch</code> — O(log n), но массив <b>должен</b> быть отсортирован тем же comparer, иначе результат неверен.</li>
+              <li><code>List</code> после многих Add не «сам сортируется»; <code>Sort()</code> = отдельная предоплата O(n log n).</li>
+              <li>В БД B-Tree индекс ≈ «держать отсортированно» → поиск по ключу ближе к O(log n), seq scan → O(n).</li>
+            </ul>
+
+            <h4>8. Мини-шпаргалка проговорить вслух</h4>
+            <ol>
+              <li>Нет порядка → нет отсечения половины → O(n).</li>
+              <li>Есть порядок → binary → O(log n).</li>
+              <li>Порядок стоит сортировки O(n log n) (или поддержки деревом/индексом).</li>
+              <li>Min в сыром — O(n); в sorted — O(1) с края.</li>
+              <li>Частый lookup по ключу — hash O(1), не бинарный по List.</li>
+            </ol>
+            <p>Дальше минимум по сортировкам/графам: <a href="#ofail9">OF9</a>. Структуры .NET: <a href="#ofail6">OF6</a>.</p>
+          </div>
+        </details>
+      </article>
+
       <article class="card" data-tags="ozon ozonhr algo algos senior theory fail start" id="ofail9">
         <details>
           <summary>
@@ -5954,11 +6189,11 @@ while (Interlocked.CompareExchange(ref _count, n + 1, n) != n);</code></pre>
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Ядро:</b> уметь назвать класс сложности и когда алгоритм уместен. На практике Ozon чаще medium LC + структуры, но «знать стандартные» — в письме явно.</p>
+              <p><b>Ядро:</b> уметь назвать класс сложности и когда алгоритм уместен. На практике Ozon чаще medium LC + структуры, но «знать стандартные» — в письме явно. База «почему log n»: <a href="#ofail-bigo">OF-BIGO</a>.</p>
             </div>
             <ul>
               <li><b>Сортировки:</b> quick avg O(n log n) worst O(n²); merge O(n log n) стабильный; heap O(n log n); counting/radix — спецслучаи.</li>
-              <li><b>Поиск:</b> binary O(log n) на отсортированном.</li>
+              <li><b>Поиск:</b> binary O(log n) на отсортированном — см. разбор <a href="#ofail-bigo">OF-BIGO</a>.</li>
               <li><b>Графы:</b> BFS/DFS O(V+E); Дейкстра с heap O((V+E) log V); топосорт для DAG.</li>
               <li><b>Структуры:</b> hash O(1) avg; дерево O(log n); куча insert/pop O(log n).</li>
             </ul>
