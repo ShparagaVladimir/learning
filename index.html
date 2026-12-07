@@ -292,6 +292,7 @@
         <button class="active" data-filter="start">★ С чего начать</button>
         <button data-filter="fail">★ Мои дыры (прошлый Ozon)</button>
         <button data-filter="kasp">★ Касперский 14.12</button>
+        <button data-filter="gloss">Глоссарий (слова)</button>
         <button data-filter="all">Все</button>
         <button data-filter="v26138">Под 26138</button>
         <button data-filter="csharp">C# / .NET</button>
@@ -369,7 +370,8 @@
               <li><b>P1–P6</b> — платформа: индексы Postgres, Kafka.</li>
               <li><b>S… / T… / D…</b> — Senior / старые блоки / Xakep — общий банк.</li>
             </ul>
-            <p><b>Поиск:</b> сверху строка поиска — набери «стек», «Dispose», «DI», «куч».</p>
+            <p><b>Непонятное слово</b> (мьютекс, семафор, WAL…) — фильтр <b>«Глоссарий»</b> или поиск по слову. Не нужно каждый раз в интернет.</p>
+            <p><b>Поиск:</b> сверху строка поиска — набери «стек», «Dispose», «DI», «куч», «мьютекс».</p>
           </div>
         </details>
       </article>
@@ -400,6 +402,170 @@
       </article>
     </section>
 
+
+
+    <section data-section="gloss" id="glossary">
+      <h2>Глоссарий · простыми словами <span>не ходи в Google · читай тут</span></h2>
+
+      <article class="card" data-tags="gloss kasp start fail ozon ozonhr senior v26138" id="gloss0">
+        <details open>
+          <summary>
+            <div class="n">GLOSS</div>
+            <div>
+              <div class="q">Словарь терминов: потоки, локи, async, БД, алгоритмы</div>
+              <div class="tag">справочник</div>
+            </div>
+            <div class="src">чтобы не гуглить</div>
+          </summary>
+          <div class="a">
+            <p>Читай как шпаргалку. В скобках — «зачем на собесе».</p>
+
+            <h4>Процесс и потоки</h4>
+            <ul>
+              <li><b>Процесс</b> — запущенная программа со своим адресом памяти. Пример: твой <code>dotnet MyApi.dll</code>.</li>
+              <li><b>Поток (thread)</b> — «рабочий» внутри процесса, которому ОС даёт кусок времени CPU. У потока свой <b>стек</b>. В одном процессе потоков много, память кучи общая.</li>
+              <li><b>Context switch</b> — ОС переключила CPU с одного потока на другой (дорого, если очень часто).</li>
+              <li><b>Thread pool (.NET)</b> — запас готовых потоков. <code>Task</code>/<code>async</code> обычно берут работу отсюда, а не создают <code>new Thread</code> каждый раз.</li>
+              <li><b>CPU-bound</b> — задача жрёт процессор (сжатие, большой расчёт). <b>IO-bound</b> — ждёт диск/сеть/БД; тут async полезнее лишних потоков.</li>
+              <li><b>Race condition (гонка)</b> — два потока портят общие данные, потому что порядок шагов непредсказуем.</li>
+              <li><b>Deadlock (взаимная блокировка)</b> — A ждёт B, B ждёт A, оба стоят вечно.</li>
+              <li><b>Starvation</b> — потоку/задаче «не дают ход» (например, все потоки пула заняты синхронным ожиданием).</li>
+            </ul>
+
+            <h4>Синхронизация (замки и счётчики)</h4>
+            <ul>
+              <li><b>Критическая секция</b> — кусок кода, куда одновременно должен заходить ограниченный набор потоков (часто ровно один).</li>
+              <li><b><code>lock</code> / Monitor</b> — «дверь на одну комнату» внутри процесса. Взял ключ → вошёл → вышел → отдал. <b>Нельзя</b> делать <code>await</code> внутри <code>lock</code> (компилятор запретит / опасно).</li>
+              <li><b>Мьютекс (Mutex)</b> — тоже «один владелец», но это тяжёлый объект <b>ядра ОС</b>; умеет работать <b>между разными процессами</b> (named mutex). Внутри одного .NET-сервиса почти всегда хватает <code>lock</code>, не Mutex.</li>
+              <li><b>Семафор (Semaphore)</b> — «N пропусков в парковку». Могут зайти N потоков сразу. Классический <code>Semaphore</code> — часто через ОС, межпроцессный.</li>
+              <li><b><code>SemaphoreSlim</code></b> — лёгкий семафор <b>только внутри процесса</b>, есть <code>WaitAsync</code> (удобно с async). <code>new SemaphoreSlim(1,1)</code> ≈ async-замок на одного; <code>new SemaphoreSlim(5,5)</code> — не больше 5 параллельных запросов наружу.</li>
+              <li><b>Реентерабельность</b> — можно ли тому же потоку взять замок повторно. У <code>lock</code> — да. У SemaphoreSlim — <b>нет</b> (просто счётчик, «владельца» нет).</li>
+              <li><b><code>Interlocked</code></b> — атомарные операции с числами/ссылками без полного <code>lock</code> (например <code>Increment</code>): CPU делает «прочитать-прибавить-записать» неделимо.</li>
+              <li><b><code>volatile</code> / <code>Volatile.Read/Write</code></b> — про видимость записи между потоками и запрет некоторых перестановок; это <b>не</b> полноценный замок и не замена <code>lock</code> для сложных инвариантов.</li>
+              <li><b>Lock-free</b> — алгоритм без <code>lock</code>, обычно на CAS (<code>CompareExchange</code>): «запиши новое, только если ещё старое».</li>
+            </ul>
+
+            <h4>Async / Task</h4>
+            <ul>
+              <li><b><code>Task</code></b> — обещание результата «позже» (успех/ошибка). Не обязательно новый поток.</li>
+              <li><b><code>async</code>/<code>await</code></b> — синтаксис: «подожди Task, но поток пока может делать другую работу».</li>
+              <li><b>Рассахаривание (desugaring)</b> — то, во что компилятор превращает твой async-метод: обычно <b>state machine</b> (автомат состояний).</li>
+              <li><b>State machine</b> — сгенерированный класс/структура с полем «на каком шаге я» и методом <code>MoveNext</code>: дошёл до await → сохранил шаг → вышел; IO готово → снова MoveNext.</li>
+              <li><b>Continuation (продолжение)</b> — код «после await», который поставят в очередь, когда Task завершится.</li>
+              <li><b>SynchronizationContext</b> — «верни меня на тот же контекст» (типично UI). В ASP.NET Core обычно нет тяжёлого контекста.</li>
+              <li><b>Sync-over-async</b> — плохо: <code>.Result</code> / <code>.Wait()</code> на async-методе = блокируешь поток в ожидании продолжения.</li>
+            </ul>
+
+            <h4>Структуры данных (это не «struct языка C#»)</h4>
+            <ul>
+              <li><b>Структура данных</b> — способ организовать данные: список, словарь, очередь… (на собесе «структуры» = это, не путать со <code>struct</code> в C#).</li>
+              <li><b><code>struct</code> в C#</b> — value type (копируется по значению). См. OF1/OF2.</li>
+              <li><b>Стек (stack) как структура</b> — LIFO: последним положил — первым взял (как стопка тарелок). Undo, проверка скобок.</li>
+              <li><b>Очередь (queue)</b> — FIFO: первым пришёл — первым ушёл (живая очередь в кассу).</li>
+              <li><b>Дерево</b> — иерархия узлов (родитель→дети). <b>Бинарное дерево поиска (BST)</b> — слева меньше, справа больше.</li>
+              <li><b>Куча (heap) как структура</b> — дерево для быстрого «достать минимум/максимум» (priority queue). Не путать с <b>managed heap</b> GC!</li>
+              <li><b>Граф</b> — узлы + рёбра (связи). Соцсеть, зависимости пакетов, маршруты.</li>
+              <li><b>BFS</b> — обход «в ширину» (очередь). <b>DFS</b> — «в глубину» (стек/рекурсия).</li>
+              <li><b>Big O</b> — оценка «как растёт время/память при росте N». O(1) — константа, O(n) — линейно, O(log n) — как деление пополам, O(n²) — вложенные циклы.</li>
+              <li><b><code>Dictionary</code> / хеш-таблица</b> — ключ→значение в среднем O(1).</li>
+              <li><b>Concurrent*</b> (<code>ConcurrentDictionary</code>, <code>ConcurrentQueue</code>) — потокобезопасные коллекции: несколько потоков могут трогать без твоего внешнего <code>lock</code> (внутри свои примитивы).</li>
+              <li><b><code>Channel&lt;T&gt;</code></b> — очередь для producer/consumer с async-ожиданием и лимитом размера (backpressure).</li>
+            </ul>
+
+            <h4>Память .NET (коротко)</h4>
+            <ul>
+              <li><b>Стек потока</b> — локальные кадры методов.</li>
+              <li><b>Куча (managed heap)</b> — объекты под управлением GC.</li>
+              <li><b>GC</b> — сборщик мусора: удаляет недостижимые объекты.</li>
+              <li><b>IDisposable / Dispose</b> — «закрой файл/соединение сейчас», GC сам это не вызывает. См. OF3.</li>
+            </ul>
+
+            <h4>Базы данных</h4>
+            <ul>
+              <li><b>Реляционная БД</b> — таблицы + SQL + связи (MSSQL, PostgreSQL).</li>
+              <li><b>NoSQL</b> — зонтик: документные (Mongo), ключ-значение (Redis), колоночные (ClickHouse) и др.</li>
+              <li><b>ACID</b> — гарантии транзакции: атомарность, согласованность, изоляция, долговечность.</li>
+              <li><b>Транзакция</b> — пачка изменений «всё или ничего».</li>
+              <li><b>Индекс</b> — «оглавление» для быстрого поиска (часто B-tree).</li>
+              <li><b>План запроса / EXPLAIN</b> — как СУБД решила выполнить SQL (seq scan vs index…).</li>
+              <li><b>WAL / transaction log</b> — журнал «сначала запиши намрение в дневник, потом данные» — чтобы пережить краш.</li>
+              <li><b>MVCC</b> — читатели смотрят снимок версий строк, меньше блокировок с писателями (Postgres).</li>
+              <li><b>VACUUM</b> (Postgres) — уборка старых версий строк после MVCC.</li>
+            </ul>
+
+            <h4>Распределённые системы / инженерия</h4>
+            <ul>
+              <li><b>CI</b> — непрерывная сборка/тесты на каждый коммит/PR.</li>
+              <li><b>CD</b> — автоматическая (или полу-) доставка в среды.</li>
+              <li><b>Идемпотентность</b> — повтор того же запроса не ломает результат (дважды «оплатить» ≠ два списания).</li>
+              <li><b>Outbox</b> — сначала пишем в БД факт «надо отправить», потом фоном шлём в Kafka; чтобы не потерять событие.</li>
+              <li><b>Inbox</b> — запоминаем «это сообщение уже обработали», чтобы дубль из Kafka не применился дважды.</li>
+              <li><b>Timeout</b> — «не дождались ответа»; это не всегда «партнёр отказал» (исход неизвестен).</li>
+              <li><b>Retry / backoff / jitter</b> — повторить позже, с паузой и случайным разбросом, чтобы не добить сервис.</li>
+              <li><b>Circuit breaker</b> — «сервис болен → временно не звоним, отдаём ошибку быстро».</li>
+              <li><b>Bulkhead</b> — перегородки: лимит потоков/соединений на зависимость, чтобы одна БД не сожрала весь пул.</li>
+            </ul>
+
+            <p><b>Путаница №1:</b> «структуры» на собесе ≠ <code>struct</code>. №2: «куча» алгоритмов (heap) ≠ managed heap. №3: Mutex ≠ единственный способ синхронизации в C# (чаще <code>lock</code>/SemaphoreSlim).</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="gloss kasp sync senior v26138" id="gloss-sync">
+        <details>
+          <summary>
+            <div class="n">G1</div>
+            <div>
+              <div class="q">Картинка: lock vs Mutex vs SemaphoreSlim</div>
+              <div class="tag">синхронизация</div>
+            </div>
+            <div class="src">чтобы выбрать инструмент</div>
+          </summary>
+          <div class="a">
+<pre><code>Нужно не дать двум потокам сломать счётчик в ОДНОМ процессе?
+  → lock { }           или SemaphoreSlim(1,1) если есть await
+
+Нужно не больше 5 одновременных HTTP из этого процесса?
+  → SemaphoreSlim(5, 5) + WaitAsync + Release в finally
+
+Нужен замок между ДВУМЯ процессами на одной машине (два exe)?
+  → named Mutex (редко в веб-сервисах)
+
+Нужен просто ++счётчик без тяжёлого замка?
+  → Interlocked.Increment(ref x)
+
+await внутри lock?
+  → НЕЛЬЗЯ. Вынеси IO из lock или возьми SemaphoreSlim.</code></pre>
+            <p><b>Ассоциация:</b> <code>lock</code> — ключ от комнаты в одной квартире. Mutex — ключ от комнаты в подъезде (и соседи-процессы тоже). SemaphoreSlim(5) — пять браслетов в аквапарк.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="gloss kasp csharp senior v26138" id="gloss-async">
+        <details>
+          <summary>
+            <div class="n">G2</div>
+            <div>
+              <div class="q">Картинка: что делает await (без магии)</div>
+              <div class="tag">async</div>
+            </div>
+            <div class="src">к KS2</div>
+          </summary>
+          <div class="a">
+<pre><code>Поток пула взял твой метод
+  → выполнил код до await
+  → Task ещё не готов (ждём SQL)
+  → метод «paused»: состояние сохранено в state machine
+  → поток УШЁЛ обслуживать другой запрос   ← в этом смысл
+  …
+  SQL ответил
+  → continuation снова попала в thread pool
+  → MoveNext: достали результат, пошли строки после await</code></pre>
+            <p>Поэтому «async = новый поток» — <b>неверно</b>. Async = не держать поток, пока ждёшь.</p>
+          </div>
+        </details>
+      </article>
+    </section>
 
     <section data-section="kasp" id="kaspersky-1412">
       <h2>★ Касперский · 14.12 · 15:00 МСК <span>1,5–2 ч онлайн · их чеклист</span></h2>
@@ -432,6 +598,7 @@
               <li><b>Пт:</b> KS5 + блок v26138 (C#, SQL, очереди под вакансию).</li>
               <li><b>Сб–вс:</b> мок 90 мин: 20′ теория async/threads, 30′ coding, 20′ БД, 20′ distributed/CI.</li>
             </ul>
+            <p>Сначала открой <a href="#gloss0"><b>GLOSS — словарь слов</b></a> (фильтр «Глоссарий»): мьютекс, семафор, state machine и т.д. без гугла.</p>
             <p>Плюс фильтр <b>Под 26138</b> — прикладные карточки под вакансию. Ozon OF* можно не мешать в эти дни.</p>
           </div>
         </details>
@@ -485,6 +652,7 @@ Hash          get/set               O(1) avg         Dictionary, dedup</code></p
           <div class="a">
             <div class="oral">
               <p><b>Готовый ответ:</b> «Компилятор делает state machine (IAsyncStateMachine). До await — синхронно на текущем потоке. На await незавершённого Task метод возвращает неполный Task вызывающему; поток свободен. Когда IO/продолжение готово — continuation через thread pool (или captured context). async не равен новому потоку.»</p>
+              <p><b>Слова:</b> state machine / continuation / Task — в <a href="#gloss0">GLOSS</a> и схеме <a href="#gloss-async">G2</a>.</p>
               <p><b>Ассоциация:</b> не «новый работник», а «закладка в книге + свободный читальный зал»: дошли до IO — отдали поток, потом продолжили с закладки.</p>
             </div>
 <pre><code>// то, что ты пишешь
@@ -535,9 +703,11 @@ struct StateMachine : IAsyncStateMachine {
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Ядро ОС:</b> процесс = адресное пространство + ресурсы. Поток = единица планирования CPU внутри процесса (свой стек/регистры, общая куча). Планировщик ОС даёт кванты; context switch дорог. Полезный параллелизм ≤ числу ядер для CPU-bound; для IO — много ждущих потоков/async выгоднее.</p>
-              <p><b>.NET:</b> Thread pool — пул рабочих потоков; Task/async ставят работу туда. Лишний <code>new Thread</code> почти никогда. Starvation: все потоки в sync-wait / тяжёлом sync, очередь задач растёт.</p>
+              <p><b>Слова:</b> если «мьютекс/семафор/thread pool» пустые — сначала <a href="#gloss0">GLOSS</a> и <a href="#gloss-sync">G1</a>.</p>
+              <p><b>Ядро ОС:</b> <b>процесс</b> = программа в памяти. <b>Поток</b> = рабочий внутри неё (свой стек, общая куча). ОС переключает потоки на ядрах CPU (<b>context switch</b>). Для чистого счёта параллелить больше числа ядер бесполезно; для ожидания сети лучше async, а не тысяча потоков.</p>
+              <p><b>.NET:</b> <b>thread pool</b> — запас потоков. <code>Task</code>/<code>async</code> обычно берут их оттуда. <code>new Thread</code> почти не нужен. <b>Starvation</b> — пул забит ожиданием <code>.Result</code>/синхронными блокировками, новым задачам не на чем бежать.</p>
             </div>
+            <p><b>Перевод строчек ниже:</b> <code>Interlocked</code> = атомарный ++. <code>lock</code> = один вошёл. <code>SemaphoreSlim(N)</code> = не больше N сразу. <code>Channel</code> = очередь между производителем и потребителем с await.</p>
 <pre><code>CPU-bound: Parallel.For / Task.Run + степень = Environment.ProcessorCount
 IO-bound:  async/await, не плодить потоки
 
