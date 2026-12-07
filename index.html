@@ -301,6 +301,7 @@
         <button data-filter="sec">Security</button>
         <button data-filter="lang">Язык / CLR</button>
         <button data-filter="algo">Алгоритмы</button>
+        <button data-filter="live">Ozon live-coding</button>
         <button data-filter="design">System Design</button>
         <button data-filter="hr">HR / soft</button>
         <button data-filter="shadow">ShadowHint</button>
@@ -6148,6 +6149,295 @@ R: релиз ушёл, оба остались; правило «spike+крит
       </article>
     </section>
 
+
+    <section data-section="ozon-live" id="ozon-live">
+      <h2>Ozon · live-coding &amp; практика <span>алгоритмы · SQL · кэш/БД · домен заказов</span></h2>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior live" id="ol0">
+        <details open>
+          <summary>
+            <div class="n">OL0</div>
+            <div>
+              <div class="q">Что реально дают на Ozon backend (паттерн секций)</div>
+              <div class="tag">meta · Senior</div>
+            </div>
+            <div class="src">Habr 995600 · Habr 926214 · LinkedIn Ozon Senior · Glassdoor</div>
+          </summary>
+          <div class="a">
+            <p><b>Формат часто такой:</b> короткий algo/утилита → SQL или схема → кусок «продового» кода (кэш+БД / throttler / worker) → иногда мини code-review. Чистый Contests-hard LeetCode реже, чем Medium + аккуратность и edge cases.</p>
+            <ul>
+              <li><b>Algo-пачка:</b> монотонность массива, степень двойки, remove in-place, decode string со стеком, LRU.</li>
+              <li><b>Data:</b> топ-K по огромному логу без <code>ReadAll</code>; SQL JOIN + GROUP BY/HAVING.</li>
+              <li><b>.NET-прод:</b> параллельно cache miss → DB, rate limit / throttler, Channel/worker pool, идемпотентность.</li>
+              <li><b>Архитектура/БД (твой домен):</b> заказ/оплата/склад, outbox, уникальные инварианты, индексы, порядок в Kafka.</li>
+            </ul>
+            <p><b>Как отвечать:</b> уточни вход/выход и ограничения → сложность → код → 3 edge cases → что сломается под нагрузкой.</p>
+            <p>Разборы задач с бигтеха: <a href="https://habr.com/ru/articles/995600/" target="_blank" rel="noopener">Habr 995600</a>, опыт .NET в Ozon: <a href="https://habr.com/ru/articles/926214/" target="_blank" rel="noopener">Habr 926214</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior live" id="ol1">
+        <details>
+          <summary>
+            <div class="n">OL1</div>
+            <div>
+              <div class="q">Монотонный массив + степень двойки (пулемёт Ozon)</div>
+              <div class="tag">easy · warmup</div>
+            </div>
+            <div class="src">Ozon · Habr 995600</div>
+          </summary>
+          <div class="a">
+            <p><b>Задачи:</b> (1) массив монотонно неубывает или невозрастает? (2) число — степень двойки?</p>
+            <p><b>Ссылки:</b>
+              <a href="https://leetcode.com/problems/monotonic-array/" target="_blank" rel="noopener">LC 896 Monotonic Array</a> ·
+              <a href="https://leetcode.com/problems/power-of-two/" target="_blank" rel="noopener">LC 231 Power of Two</a>
+            </p>
+            <p><b>Ядро:</b> один проход, два флага <code>inc/dec</code>. Степень двойки: <code>n &gt; 0 &amp;&amp; (n &amp; (n - 1)) == 0</code> (для signed обсуди отрицательные и <code>int.MinValue</code>).</p>
+<pre><code>bool IsMonotonic(int[] a) {
+    bool inc = true, dec = true;
+    for (int i = 1; i &lt; a.Length; i++) {
+        if (a[i] &lt; a[i - 1]) inc = false;
+        if (a[i] &gt; a[i - 1]) dec = false;
+    }
+    return inc || dec;
+}
+bool IsPowerOfTwo(int n) =&gt; n &gt; 0 &amp;&amp; (n &amp; (n - 1)) == 0;</code></pre>
+            <p><b>Caveat:</b> цикл с делением «пойдёт», битовый трюк + edge cases — лучше. Пустой/`Length==1` — true.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior live" id="ol2">
+        <details>
+          <summary>
+            <div class="n">OL2</div>
+            <div>
+              <div class="q">Decode String: 3[a2[c]] → accaccacc</div>
+              <div class="tag">medium · stack</div>
+            </div>
+            <div class="src">Ozon Senior Backend · LinkedIn</div>
+          </summary>
+          <div class="a">
+            <p><b>Ссылка:</b> <a href="https://leetcode.com/problems/decode-string/" target="_blank" rel="noopener">LC 394 Decode String</a></p>
+            <p><b>Ядро:</b> стек чисел и стек строк (или один стек пар). На цифру копим k, на <code>[</code> пушим состояние, на букву дописываем в текущий буфер, на <code>]</code> повторяем и склеиваем с предыдущим.</p>
+            <p><b>Edge:</b> многозначные числа (<code>12[ab]</code>), вложенность, пустая внутренняя часть. Сложность O(n · длина результата).</p>
+            <p><b>Follow-up:</b> поток/итератор без полной строки в памяти; валидация скобок.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior live" id="ol3">
+        <details>
+          <summary>
+            <div class="n">OL3</div>
+            <div>
+              <div class="q">LRU Cache Get/Put за O(1)</div>
+              <div class="tag">medium · design</div>
+            </div>
+            <div class="src">Ozon Go/Backend practice</div>
+          </summary>
+          <div class="a">
+            <p><b>Ссылка:</b> <a href="https://leetcode.com/problems/lru-cache/" target="_blank" rel="noopener">LC 146 LRU Cache</a></p>
+            <p><b>Ядро:</b> <code>Dictionary&lt;TKey, LinkedListNode&gt;</code> + двусвязный список (свежие у головы). Get — move to front. Put — insert front; при переполнении выкинуть хвост.</p>
+            <p><b>В .NET на проде:</b> часто <code>MemoryCache</code> / HybridCache, но на собесе пишут руками. Потоки не обязательны, пока не попросили — тогда lock на обе структуры или shard.</p>
+            <p><b>Смежные:</b>
+              <a href="https://leetcode.com/problems/lfu-cache/" target="_blank" rel="noopener">LC 460 LFU</a> ·
+              <a href="https://leetcode.com/problems/design-hit-counter/" target="_blank" rel="noopener">LC 362 Hit Counter</a>
+            </p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior live" id="ol4">
+        <details>
+          <summary>
+            <div class="n">OL4</div>
+            <div>
+              <div class="q">Remove element in-place / two pointers</div>
+              <div class="tag">easy · arrays</div>
+            </div>
+            <div class="src">Ozon slice-задачи · sobes.tech</div>
+          </summary>
+          <div class="a">
+            <p><b>Ссылки:</b>
+              <a href="https://leetcode.com/problems/remove-element/" target="_blank" rel="noopener">LC 27 Remove Element</a> ·
+              <a href="https://leetcode.com/problems/move-zeroes/" target="_blank" rel="noopener">LC 283 Move Zeroes</a> ·
+              <a href="https://leetcode.com/problems/remove-duplicates-from-sorted-array/" target="_blank" rel="noopener">LC 26 Remove Duplicates</a>
+            </p>
+            <p><b>Ядро:</b> медленный указатель пишет «живые» элементы, быстрый сканирует. Вернуть новую длину / slice без лишних аллокаций.</p>
+<pre><code>int Remove(int[] a, int val) {
+    int w = 0;
+    for (int r = 0; r &lt; a.Length; r++)
+        if (a[r] != val) a[w++] = a[r];
+    return w;
+}</code></pre>
+            <p><b>Caveat:</b> порядок остальных можно сохранить (27) или нет — уточни. Не используй <code>List.RemoveAll</code>, если просят in-place на массиве.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior pg live" id="ol5">
+        <details>
+          <summary>
+            <div class="n">OL5</div>
+            <div>
+              <div class="q">Топ-K URL из лога 10GB (не влезает в RAM)</div>
+              <div class="tag">streaming · heap</div>
+            </div>
+            <div class="src">Ozon · Habr 995600</div>
+          </summary>
+          <div class="a">
+            <p><b>Ссылки (идея):</b>
+              <a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">LC 347 Top K Frequent</a> ·
+              <a href="https://leetcode.com/problems/top-k-frequent-words/" target="_blank" rel="noopener">LC 692 Top K Frequent Words</a>
+            </p>
+            <p><b>Ядро:</b> не <code>File.ReadAllLines</code>. Читай поток построчно → считай частоты (если уникальных URL слишком много — внешняя сортировка / шардирование по hash(url) в файлы → top-K в каждом → merge). Для умеренного cardinality: <code>Dictionary</code> + heap размера K.</p>
+            <p><b>Фраза:</b> «Сначала оценка cardinality. Если URL миллионы уникальных — внешняя агрегация; если сотни тысяч — словарь в памяти ок».</p>
+            <p><b>Follow-up:</b> приближённо Count-Min Sketch / HyperLogLog; параллельный map-reduce по чанкам.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior pg sql live" id="ol6">
+        <details>
+          <summary>
+            <div class="n">OL6</div>
+            <div>
+              <div class="q">SQL live: JOIN + GROUP BY/HAVING (библиотека / заказы)</div>
+              <div class="tag">SQL · medium</div>
+            </div>
+            <div class="src">Ozon Senior Backend experience</div>
+          </summary>
+          <div class="a">
+            <p><b>Типовой сет</b> (как «Library», легко переложить на заказы):</p>
+            <ul>
+              <li>Авторы / продавцы с числом книг / заказов &gt; N → <code>GROUP BY … HAVING COUNT(*) &gt; N</code></li>
+              <li>Читатели / клиенты с повторными взятиями / заказами</li>
+              <li>Книги / SKU без движения за N дней → <code>LEFT JOIN</code> + <code>IS NULL</code> или <code>NOT EXISTS</code></li>
+            </ul>
+            <p><b>Практика:</b>
+              <a href="https://leetcode.com/problemset/database/" target="_blank" rel="noopener">LeetCode Database</a> —
+              <a href="https://leetcode.com/problems/department-highest-salary/" target="_blank" rel="noopener">185</a>,
+              <a href="https://leetcode.com/problems/customers-who-never-order/" target="_blank" rel="noopener">183</a>,
+              <a href="https://leetcode.com/problems/consecutive-numbers/" target="_blank" rel="noopener">180</a>;
+              <a href="https://www.pgexercises.com/" target="_blank" rel="noopener">PostgreSQL Exercises</a>
+            </p>
+<pre><code>-- Заказы: клиенты с &gt; 3 заказов за месяц
+SELECT c.id, c.name, COUNT(*) AS cnt
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+WHERE o.created_at &gt;= DATE '2026-11-01'
+  AND o.created_at &lt;  DATE '2026-12-01'
+GROUP BY c.id, c.name
+HAVING COUNT(*) &gt; 3;</code></pre>
+            <p><b>Caveat:</b> говори про индекс под <code>created_at</code>/<code>customer_id</code>, и что <code>COUNT(*)</code> после JOIN может раздуться на M2M.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior csharp sync live" id="ol7">
+        <details>
+          <summary>
+            <div class="n">OL7</div>
+            <div>
+              <div class="q">Прод-кейс: cache miss → БД, без stampedes; throttler</div>
+              <div class="tag">.NET · concurrency</div>
+            </div>
+            <div class="src">Habr 926214 · Glassdoor Ozon</div>
+          </summary>
+          <div class="a">
+            <p><b>Сценарий Ozon/.NET:</b> шаблон «сначала кэш, иначе БД», заполнить эффективно. Рядом — throttler на N параллельных HTTP.</p>
+            <p><b>Ядро cache stampede:</b> single-flight на ключ (<code>ConcurrentDictionary&lt;K, Lazy&lt;Task&lt;V&gt;&gt;&gt;</code> / semaphore per key), короткий TTL jitter, не держать DbContext между await без политики.</p>
+<pre><code>async Task&lt;T&gt; GetAsync(string key, Func&lt;Task&lt;T&gt;&gt; load) {
+    if (_cache.TryGet(key, out T hit)) return hit;
+    var lazy = _inflight.GetOrAdd(key, _ =&gt; new Lazy&lt;Task&lt;T&gt;&gt;(load));
+    try {
+        var value = await lazy.Value;
+        _cache.Set(key, value);
+        return value;
+    } finally { _inflight.TryRemove(key, out _); }
+}
+
+// Throttler: не больше N одновременных вызовов
+SemaphoreSlim gate = new(n, n);
+await gate.WaitAsync(ct);
+try { return await http.GetAsync(url, ct); }
+finally { gate.Release(); }</code></pre>
+            <p><b>Смежные LC/паттерны:</b>
+              <a href="https://leetcode.com/problems/web-crawler-multithreaded/" target="_blank" rel="noopener">LC 1242 Web Crawler Multithreaded</a> (идея лимита параллелизма) · см. также OPR6 GetOrAdd в Peer-review.
+            </p>
+            <p><b>Caveat:</b> faulted Task в словаре — удаляй ключ. <code>SemaphoreSlim</code> только внутри процесса.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior kafka pg arch design live" id="ol8">
+        <details>
+          <summary>
+            <div class="n">OL8</div>
+            <div>
+              <div class="q">Домен Ozon: мини-дизайн «создание заказа» + инварианты БД</div>
+              <div class="tag">architecture · PG · Kafka</div>
+            </div>
+            <div class="src">под твой домен · screening follow-up</div>
+          </summary>
+          <div class="a">
+            <p><b>Не классический LC — часто важнее.</b> Нарисуй поток:</p>
+            <ol>
+              <li>API принимает CreateOrder (идемпотентный ключ клиента).</li>
+              <li>В одной TX: резерв/проверка стока <b>или</b> запись заказа + outbox; <code>UNIQUE(tenant, idem_key)</code>.</li>
+              <li>Relay → Kafka <code>order.created</code>; склад/оплата/уведомления — consumers с inbox.</li>
+              <li>Отмена/оплата — отдельные команды, версии агрегата, не «update status» без проверки перехода.</li>
+            </ol>
+            <p><b>SQL-инварианты, которые могут попросить набросать:</b></p>
+<pre><code>-- один заказ на Idempotency-Key
+UNIQUE (client_id, idempotency_key)
+
+-- не уйти в минус по остатку (упрощённо)
+UPDATE inventory SET qty = qty - :n
+WHERE sku = :sku AND qty &gt;= :n
+RETURNING qty;  -- 0 rows → 409 Conflict</code></pre>
+            <p><b>Связанные LC только как разогрев структур:</b>
+              <a href="https://leetcode.com/problems/design-an-ordered-stream/" target="_blank" rel="noopener">LC 1656 Ordered Stream</a> (порядок кусков) ·
+              <a href="https://leetcode.com/problems/time-based-key-value-store/" target="_blank" rel="noopener">LC 981 Time Based KV</a> (версии во времени).
+            </p>
+            <p><b>Говори границы:</b> at-least-once до брокера; exactly-once только локальная TX + idempotent consumer. Партиция Kafka — порядок по <code>orderId</code>, пока не сменили число партиций.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior live" id="ol9">
+        <details>
+          <summary>
+            <div class="n">OL9</div>
+            <div>
+              <div class="q">План прогона live-coding за 1 вечер (Ozon)</div>
+              <div class="tag">checklist</div>
+            </div>
+            <div class="src">practice plan</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li><b>45 мин:</b> LC 896 + 231 + 27 — вслух сложность и edge cases.</li>
+              <li><b>45 мин:</b> LC 394 Decode String до рабочего кода.</li>
+              <li><b>45 мин:</b> LC 146 LRU без копипаста; потом расскажи, чем отличается MemoryCache.</li>
+              <li><b>30 мин:</b> 2 SQL с <a href="https://leetcode.com/problemset/database/" target="_blank" rel="noopener">LC Database</a> или PGExercises.</li>
+              <li><b>30 мин:</b> на листочке OL7 (stampede) + OL8 (заказ/outbox) без IDE.</li>
+            </ol>
+            <p>Дополнительно medium-набор «часто рядом»:
+              <a href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener">1</a>,
+              <a href="https://leetcode.com/problems/group-anagrams/" target="_blank" rel="noopener">49</a>,
+              <a href="https://leetcode.com/problems/valid-parentheses/" target="_blank" rel="noopener">20</a>,
+              <a href="https://leetcode.com/problems/longest-substring-without-repeating-characters/" target="_blank" rel="noopener">3</a>,
+              <a href="https://leetcode.com/problems/merge-intervals/" target="_blank" rel="noopener">56</a>,
+              <a href="https://leetcode.com/problems/binary-tree-level-order-traversal/" target="_blank" rel="noopener">102</a>.
+            </p>
+          </div>
+        </details>
+      </article>
+    </section>
+
     <!-- ALGO -->
     <section data-section="algo">
       <h2>5. Алгоритмы и live-coding <span>обычно Medium, акцент на качество кода</span></h2>
@@ -6163,10 +6453,9 @@ R: релиз ушёл, оба остались; правило «spike+крит
             <div class="src">Habr · TG algoses · Glassdoor · Habr 995600</div>
           </summary>
           <div class="a">
-            Простые алгоритмы: сортировка, <code>remove</code>-like, разворот строки / слов, popcount с учётом знаковых int,
-            структуры данных (hash table, trees — когда что), иногда мини-утилита вроде упрощённого <code>find</code>.
-            Python middle: rate limiter decorator (потокобезопасный — плюс).
-            Security flavor: Bloom filter для хешей malware, Aho-Corasick для сигнатур, граф заражений.
+            Для <b>Ozon backend</b> см. блок <a href="#ozon-live">Ozon · live-coding</a> (OL1–OL9): монотонность, степень двойки, decode string, LRU, top-K по логу, SQL, cache stampede, заказ/outbox.
+            Общее: сортировка, <code>remove</code>-like, popcount, hash/stack/two pointers; акцент на edge cases и качество кода, не на Hard Contests.
+            Security flavor: Bloom filter, Aho-Corasick, граф заражений.
           </div>
         </details>
       </article>
