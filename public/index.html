@@ -5606,6 +5606,23 @@ Count=11, Capacity=20
     }
     _items[_size++] = item;
 }</code></pre>
+            
+            <h4>9. Путаница: List ссылочный — значит Add всегда boxing?</h4>
+            <p><b>Нет.</b> Три этажа:</p>
+            <ol>
+              <li><b>Сам <code>List&lt;T&gt;</code></b> — class → ссылочный: переменная <code>list</code> хранит ссылку на объект списка в куче.</li>
+              <li><b>Внутренний <code>T[]</code></b> — массив тоже ссылочный объект в куче; у списка поле <code>_items</code> — ссылка на этот массив.</li>
+              <li><b>Что лежит в ячейках массива</b> — зависит от <code>T</code>, и вот тут boxing появляется или нет.</li>
+            </ol>
+<pre><code>List&lt;int&gt;          ячейки = сами int (0/42/7)     — boxing НЕТ
+List&lt;Point&gt;        ячейки = сами struct Point     — boxing НЕТ
+List&lt;string&gt;       ячейки = ссылки на string      — boxing НЕТ (уже reference)
+List&lt;MyClass&gt;      ячейки = ссылки на объекты     — boxing НЕТ
+List&lt;object&gt; + int → вот тут int → object         — boxing ДА
+ArrayList + int    → внутри object[]              — boxing ДА (старый тип)</code></pre>
+            <p><b>Boxing</b> — только когда value type упаковывают в <b>object</b> / интерфейс без generic. Generic <code>List&lt;int&gt;</code> как раз и придумали, чтобы <b>не</b> боксить на каждый Add.</p>
+            <p><b>Ассоциация:</b> List — папка (ссылка на папку). Внутри — лист бумаги с клетками (массив). В клетках могут лежать монеты целиком (<code>int</code>/struct) или записки-адреса на сейфы (ссылки на объекты). Папка ссылочная ≠ каждая монета обёрнута в сейф.</p>
+
             <p><b>Итог одной фразой:</b> 11-й элемент не «втискивается в те же 10 ячеек» — список выделяет больший массив, копирует старое, пишет новое; старый буфер отдаёт GC.</p>
           </div>
         </details>
