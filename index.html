@@ -1836,6 +1836,380 @@ finally { ArrayPool&lt;byte&gt;.Shared.Return(buffer); }</pre>
     </section>
 
 
+
+    <!-- DEEP OZON (подробные ответы) -->
+    <section data-section="ozonhr">
+      <h2>★ Ozon — подробные ответы с примерами <span>говори вслух 2–3 мин</span></h2>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details open>
+          <summary>
+            <div class="n">OD1</div>
+            <div>
+              <div class="q">Pitch 90 сек — развёрнутый шаблон с примером речи</div>
+              <div class="tag">must</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <p><b>Зачем так говорить:</b> HR за 90 секунд решает, ты «лид с результатом» или «кодер, который хочет титул». Структура ниже — не заучи слово в слово, заполни скобки своими фактами и проговори 3 раза вслух.</p>
+<pre>Пример речи:
+«Сейчас я [Senior / Team Lead] на .NET, всего около [N] лет в разработке,
+последние [M] лет — лидирую команду из [K] человек: backend на ASP.NET Core,
+[PostgreSQL/MSSQL], [Kafka/Rabbit]. Домен — [ecom / fintech / logistics / …].
+
+Как лид отвечаю не только за код: найм и онбординг, декомпозиция и оценки,
+code review, инциденты, договорённости с продуктом. Пример: за [квартал]
+мы [сократили lead time с X до Y / вывели сервис в прод / снизили MTTR с A до B],
+мой вклад — [организация on-call / вырезание scope / найм двух mid].
+
+Код пишу точечно — критичные куски и ревью; если команда на старте — готов
+увеличить долю hands-on. Смотрю роль Team Lead / сильный Senior с лидерским
+скоупом в продуктовой компании с высокой нагрузкой — поэтому интересен Ozon».</pre>
+            <p><b>Follow-up, к которому готовься сразу:</b> «А сколько % времени код vs люди?» — честная пропорция сейчас + куда хочешь сдвинуть. «Самый большой фейл?» — одна история с Learn, не «не было».</p>
+            <p class="why"><b>Не говори:</b> перечисление всех мест работы с годами; «хочу в Ozon потому что бренд»; только стек без людей и поставки.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OD2</div>
+            <div>
+              <div class="q">Конфликт в команде — полный STAR с диалогом</div>
+              <div class="tag">hard soft</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <p><b>Что проверяют:</b> умеешь ли ты снижать температуру, переводить спор в критерии и <b>принимать решение</b>, а не «пусть сами». Ниже эталонная структура — подставь свой кейс.</p>
+            <h4>Situation</h4>
+            <p>«Два сильных инженера две недели спорили: тащить ли [Kafka / outbox / новый ORM] в критичный сервис. PR стояли, релиз фичи сдвигался, на синках уже переходили на личности».</p>
+            <h4>Task</h4>
+            <p>«Мне нужно было за 2–3 дня разблокировать поставку и не потерять людей».</p>
+            <h4>Action (по шагам — так и рассказывай)</h4>
+            <ol>
+              <li>Отдельные 1:1: «какие риски для прод / on-call / сроков видишь?» — факты, не ярлыки.</li>
+              <li>Свёл на доску критерии: latency, операционная сложность, срок, кто дежурит, обратимость.</li>
+              <li>Дал spike 0.5–1 день на измерение/прототип самого спорного куска.</li>
+              <li>Совместная встреча 40 мин с критериями → если нет консенсуса: <b>«беру решение на себя»</b>, фиксирую ADR: почему выбрали X, почему не Y.</li>
+              <li>Follow-up через неделю: не тлеет ли, не саботируется ли ревью.</li>
+            </ol>
+            <h4>Result + Learn</h4>
+            <p>«Релиз ушёл в срок ±N дней, оба остались. Ввели правило: архитектурный спор &gt;1 дня → критерии + spike + ADR. Научился раньше эскалировать в решение, а не в бесконечный дискусс».</p>
+            <p class="why"><b>Не говори:</b> «я всегда прав»; «пусть HR разруливает»; только техническую победу без людей.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon senior csharp sync">
+        <details open>
+          <summary>
+            <div class="n">OD3</div>
+            <div>
+              <div class="q">Value types ВСЕГДА на стеке? — полный разбор с кодом</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">Ozon classic trap</div>
+          </summary>
+          <div class="a">
+            <p><b>Короткий вердикт:</b> нет. «Value type = стек, reference = куча» — школьный слоган, на senior его ломают follow-up’ом.</p>
+            <p><b>Как устроено:</b> value type (<code>int</code>, <code>struct</code>, <code>enum</code>, <code>DateTime</code>) хранит <b>данные inline</b> там, где объявлена переменная/поле. Reference type хранит в переменной <b>ссылку</b>, объект — в куче (упрощённо).</p>
+            <ul>
+              <li>Локальный <code>int x</code> — обычно стек/регистр.</li>
+              <li><code>int</code> <b>поле класса</b> — лежит <b>внутри объекта в куче</b>.</li>
+              <li>Элементы <code>int[]</code> — массив в куче, элементы value inline в массиве.</li>
+              <li>Boxing: value → object/interface → копия в куче.</li>
+              <li>async state machine / замыкания могут «утащить» локальные на кучу.</li>
+            </ul>
+<pre>class Order {
+  public int Amount; // value type, но ЖИВЁТ В HEAP внутри Order
+}
+void Demo() {
+  int local = 5;           // стек/регистр
+  var o = new Order { Amount = 5 }; // Order в куче, Amount рядом с ним
+  object boxed = local;    // boxing → куча
+}</pre>
+            <p><b>Follow-up:</b> «Зачем тогда readonly struct / ref struct?» — меньше копий, запрет boxing для ref struct, span-сценарии. «Почему большой struct плох?» — копирование при передаче, лучше <code>in</code>/ref или class.</p>
+            <p class="why"><b>Плохой ответ:</b> упрямо «всегда стек». <b>Хороший:</b> «зависит от storage location», плюс один пример поля класса.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon senior sync csharp">
+        <details>
+          <summary>
+            <div class="n">OD4</div>
+            <div>
+              <div class="q">lock + await — почему нельзя (с картинкой в голове и кодом)</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">Ozon / sobes</div>
+          </summary>
+          <div class="a">
+            <p><b>Правило:</b> не использовать <code>lock</code> / <code>Monitor</code> вокруг <code>await</code>. <code>lock</code> держит монитор на <b>конкретном потоке</b>. После <code>await</code> продолжение часто на <b>другом</b> потоке → либо <code>SynchronizationLockException</code> при выходе, либо логический deadlock, если кто-то ждёт тот же lock.</p>
+<pre>// ПЛОХО
+lock (_gate) {
+  await db.SaveAsync(); // поток ушёл, lock «привязан» к старому
+}
+
+// ХОРОШО: async-friendly
+await _sem.WaitAsync();
+try { await db.SaveAsync(); }
+finally { _sem.Release(); }
+
+// Счётчик без lock
+Interlocked.Increment(ref _count);</pre>
+            <p><b>SemaphoreSlim</b> — для ограничения параллелизма (например, не больше 10 запросов к внешнему API). <b>Interlocked</b> — атомарные примитивы без тяжёлого монитора.</p>
+            <p><b>Ещё ловушка:</b> <code>lock(this)</code>, <code>lock(typeof(...))</code>, <code>lock("string")</code> — публичные/интернированные объекты, легко словить чужую блокировку. Лочь приватное <code>readonly object _gate = new()</code>.</p>
+            <p><b>Follow-up:</b> «Что с <code>.Result</code> / <code>.Wait()</code> в ASP.NET?» — риск deadlock/thread-pool starvation; async all the way. В библиотеках часто <code>ConfigureAwait(false)</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon senior design kafka">
+        <details>
+          <summary>
+            <div class="n">OD5</div>
+            <div>
+              <div class="q">БД + Kafka «атомарно» и кейс кэш+БД — подробный разбор</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">Ozon big tech section</div>
+          </summary>
+          <div class="a">
+            <h4>1) Dual-write нельзя</h4>
+            <p>«Записал в Postgres, потом Send в Kafka» — не атомарно: упали между шагами → рассинхрон. Наоборот тоже. <b>Transactional Outbox:</b> в одной DB-транзакции пишешь бизнес-строку + строку outbox; после commit отдельный publisher читает outbox и шлёт в Kafka; consumer идемпотентен (inbox / unique key).</p>
+<pre>-- outbox
+id, occurred_at, type, payload jsonb, processed_at null
+-- в транзакции с бизнес-операцией INSERT outbox
+-- publisher: SELECT ... FOR UPDATE SKIP LOCKED WHERE processed_at IS NULL</pre>
+            <h4>2) Параллельно кэш и БД</h4>
+            <p>Типичная задача: «если в Redis нет — читать БД; хочется быстро». Плохо: всегда сначала Redis с огромным TTL без инвалидации; stampede при промахе (1000 запросов одновременно бьют БД).</p>
+            <p><b>Рассуждение на собесе:</b></p>
+            <ol>
+              <li>Уточни SLA: stale ok на N сек? read-your-writes?</li>
+              <li>Cache-aside: miss → singleflight/lock per key → DB → set cache.</li>
+              <li>Инвалидация: при записи в БД удаляй/обновляй ключ (или version key).</li>
+              <li>Если Redis деградировал (1s latency) — circuit breaker, не усиливай нагрузку; fallback на БД с лимитом RPS.</li>
+              <li>Метрики: hit ratio, latency cache/db, stampede count.</li>
+            </ol>
+<pre>// идея singleflight (псевдо)
+async Task&lt;T&gt; GetAsync(string key) {
+  var cached = await redis.GetAsync&lt;T&gt;(key);
+  if (cached != null) return cached;
+  return await _gate.DoAsync(key, async () => {
+    var again = await redis.GetAsync&lt;T&gt;(key);
+    if (again != null) return again;
+    var dbVal = await db.LoadAsync(key);
+    await redis.SetAsync(key, dbVal, ttl);
+    return dbVal;
+  });
+}</pre>
+            <p class="why">На большой секции Ozon ценят не «идеальный код с первого раза», а что ты видишь гонки, деградацию и идемпотентность.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozonhr ozon hr tl">
+        <details>
+          <summary>
+            <div class="n">OD6</div>
+            <div>
+              <div class="q">Underperformer + срыв срока — две речи на 2 минуты</div>
+              <div class="tag">STAR</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <h4>Underperformer</h4>
+            <p>«За месяц у инженера 3 из 4 задач ушли за дедлайн без раннего сигнала. На 1:1 разобрали факты (не ярлык „ленивый“): оказалось [неясный scope / скилл gap / перегруз]. План на 4 недели: 2 end-to-end задачи, ежедневный чек-ин 10 мин, парное на сложном куске. Зафиксировал письмом ожидания и развилку. Исход: [выровнялся / PIP / расставание]. Главное — прозрачность и срок проверки, а не бесконечное „подождём“».</p>
+            <h4>Срыв срока</h4>
+            <p>«На 3-й неделе из 6 стало ясно, что интеграция с X съест +1.5 недели. Не ждал пятницы: пришёл к стейкхолдеру с вариантами — (A) режем отчёты, в прод 12-го; (B) полный scope к 22-му. Рекомендовал A с причиной по выручке/риску. После — внесли буфер и DoR на внешние зависимости». Ценят <b>ранний сигнал + варианты</b>, не героизм в последний день.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <!-- DEEP ALFA -->
+    <section data-section="alfa">
+      <h2>★ Альфа/Centicore — подробные ответы с примерами <span>Tech Lead · крипто · EF</span></h2>
+
+      <article class="card" data-tags="alfa crypto">
+        <details open>
+          <summary>
+            <div class="n">AD1</div>
+            <div>
+              <div class="q">КриптоПро: CSP, LibCore, подпись документа — как рассказывать 4 минуты</div>
+              <div class="tag">must</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <p><b>CSP</b> — СКЗИ: ГОСТ-алгоритмы и ключевые контейнеры на уровне ОС. <b>LibCore / КриптоПро .NET</b> — обёртка для .NET 6/8: <code>CpSignedCms</code>, <code>CpX509Certificate2</code>. Без установленного CSP библиотека не «подпишет ГОСТ сама».</p>
+            <p><b>Юридика коротко:</b> УКЭП ≈ собственноручная (аккредитованный УЦ); УНЭП — по договору; МЧД нужна, если подписывает не ЕИО.</p>
+            <p><b>Detached:</b> документ отдельно, подпись отдельно (удобно для JSON API). <b>Attached:</b> контент внутри CMS. Для банковских API чаще detached + Base64.</p>
+            <h4>Поток исходящего документа</h4>
+            <ol>
+              <li>Собрать <b>канонические байты</b> по спеке контрагента (порядок полей, UTF-8, округление сумм) — не «просто Serialize(json)».</li>
+              <li>Взять сертификат из хранилища/контейнера CSP (пароль — из Vault, не appsettings).</li>
+              <li><code>CpSignedCms(content, detached: true)</code> → <code>ComputeSignature</code> → <code>Encode</code> → Base64.</li>
+              <li>В той же бизнес-транзакции: статус документа = Signed/ReadyToSend + outbox на отправку + audit (кто/когда/hash).</li>
+              <li>Publisher отправил → статус Sent; callback/ack → Accepted/Rejected.</li>
+            </ol>
+<pre>// идея (упрощённо, имена API КриптоПро)
+var content = new ContentInfo(canonicalBytes);
+var cms = new CpSignedCms(content, detached: true);
+var signer = new CpCmsSigner(gostCert);
+// signed attrs: time, signing certificate — по требованиям банка
+cms.ComputeSignature(signer);
+byte[] sig = cms.Encode();
+string b64 = Convert.ToBase64String(sig);</pre>
+            <p><b>Проверка у себя:</b> Decode + CheckSignature; для приёмки банка этого мало — нужна цепочка УЦ, отзыв, профиль атрибутов, МЧД. Поэтому <code>CheckSignature(true)</code> (только математика) ≠ «банк примет».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto">
+        <details>
+          <summary>
+            <div class="n">AD2</div>
+            <div>
+              <div class="q">Почему банк отклонил подпись, хотя локально «всё ок»</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <p>Чеклист, который стоит проговорить на собесе как Tech Lead:</p>
+            <ol>
+              <li><b>Канонизация:</b> подписали другие байты, чем банк считает digest (пробелы JSON, порядок ключей, <code>10</code> vs <code>10.00</code>, BOM, \\n).</li>
+              <li><b>Detached flag:</b> при verify не подставили исходный документ.</li>
+              <li><b>Алгоритм:</b> ГОСТ 2012-256 vs устаревший 2001; OID не тот.</li>
+              <li><b>Формат:</b> DER vs PEM vs «голый» Base64; Сбер часто хочет CAdES-BES PEM.</li>
+              <li><b>Signed attributes:</b> нет signingTime / messageDigest / CMSAlgorithmProtection (для RSA-профилей Альфы).</li>
+              <li><b>Цепочка:</b> не вложили intermediate; УЦ не из белого списка банка.</li>
+              <li><b>МЧД / субъект:</b> сертификат на физлицо без доверенности.</li>
+              <li><b>Время:</b> часы сервера врут; для споров — TSP (CAdES-T).</li>
+            </ol>
+            <p><b>Архитектурный вывод:</b> выделенный crypto-service + контрактные тесты на <b>эталонных</b> векторах из песочницы банка + fail-closed (ошибка крипты = не отправляем «без подписи»).</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa ef design">
+        <details open>
+          <summary>
+            <div class="n">AD3</div>
+            <div>
+              <div class="q">Альфа-стиль: операция «не чаще 1 раза» + Outbox — полный разбор</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">YouTube Альфа .NET</div>
+          </summary>
+          <div class="a">
+            <p>На live code review дают сервис (кэшбэк / похожий инвариант). Дыры обычно такие:</p>
+            <ul>
+              <li>проверка «уже было?» в памяти/Redis без unique в БД;</li>
+              <li>два запроса одновременно оба проходят check → дубль;</li>
+              <li>SaveChanges, потом Send notification — dual-write;</li>
+              <li>DbContext/репозитории без единой транзакции;</li>
+              <li>бесполезный кэш; <code>.Result</code>; N+1 в выгрузке статистики.</li>
+            </ul>
+            <h4>Эталонное решение</h4>
+<pre>-- инвариант
+CREATE UNIQUE INDEX ux_ops_once ON operations(customer_id, business_day);
+
+-- гонка: блокируем агрегат
+BEGIN;
+SELECT * FROM customers WHERE id = @id FOR UPDATE;
+-- check + insert operation + insert outbox
+COMMIT;</pre>
+<pre>await using var tx = await db.Database.BeginTransactionAsync();
+// FOR UPDATE через raw SQL или пессимистичную блокировку
+var exists = await db.Operations.AnyAsync(o => o.CustomerId == id && o.Day == day);
+if (exists) throw new AlreadyProcessedException();
+db.Operations.Add(op);
+db.Outbox.Add(new OutboxMessage { Type = "Notify", Payload = ... });
+await db.SaveChangesAsync();
+await tx.CommitAsync();
+// publisher после commit читает outbox</pre>
+            <p><b>Перенос на документы:</b> unique (document_id, direction, attempt_key) / идемпотентный ключ отправки; статусы Draft→Signed→Sent→Ack; outbox на «отправить контрагенту»; inbox на входящие callback’и.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa design tl">
+        <details>
+          <summary>
+            <div class="n">AD4</div>
+            <div>
+              <div class="q">System design: обмен документами — речь на 10 минут</div>
+              <div class="tag">architecture</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <p>Говори по слоям, уточняя SLA и онлайн/файл:</p>
+            <ol>
+              <li><b>Домен:</b> Document (платёжный/неплатёжный), Party, Signature, DeliveryAttempt, AuditEvent. Явная state machine.</li>
+              <li><b>API:</b> команды create/sign/send; <code>Idempotency-Key</code>; 202 + poll если контрагент медленный.</li>
+              <li><b>Крипто-модуль:</b> отдельный сервис/библиотека с ключами; очередь если CSP блокирует; никогда dual-write «подписал в памяти — потом БД».</li>
+              <li><b>Интеграция:</b> anti-corruption adapter к протоколу 3-й стороны; retry с backoff только на идемпотентных; DLQ; reconciliation по реестру.</li>
+              <li><b>Данные:</b> PostgreSQL source of truth; outbox/inbox; индексы по status+created_at.</li>
+              <li><b>Безопасность:</b> mTLS/VPN контур ≠ ЭП документа; секреты в Vault; аудит доступа к ключам.</li>
+              <li><b>Наблюдаемость:</b> воронка статусов, signature_fail, outbox_lag, partner_latency; correlation id = document id.</li>
+              <li><b>Команда:</b> вертикали «исходящие», «входящие», «крипто/платформа», «UI/операционисты» + общие стандарты ревью.</li>
+            </ol>
+<pre>Фраза-якорь:
+«Сначала транзакция и outbox, потом сеть.
+Подпись — на канонических байтах.
+Каждый документ — машина состояний и неизменяемый audit».</pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa devops k8s">
+        <details>
+          <summary>
+            <div class="n">AD5</div>
+            <div>
+              <div class="q">K8s + миграции + КриптоПро на проде — связный ответ</div>
+              <div class="tag">medium</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li><b>Probes:</b> liveness лёгкий (процесс жив); readiness — БД/зависимости; не вали pod тяжёлой проверкой CSP на каждый tick.</li>
+              <li><b>Rolling + схема:</b> expand/contract миграции; иначе old+new pod ломаются. Миграции — CD job, не «каждый replica init» (гонки).</li>
+              <li><b>КриптоПро:</b> CSP в образе/базовом слое по политике ИБ; контейнеры ключей volume; лицензии; silent PIN из Secret; лучше выделенный pool нод / crypto-service.</li>
+              <li><b>Рестарт пода после Send до commit статуса:</b> идемпотентный ключ у контрагента + reconciliation — классика, как в BookTour/Ozon.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl hr">
+        <details>
+          <summary>
+            <div class="n">AD6</div>
+            <div>
+              <div class="q">Чем Tech Lead здесь отличается от Ozon TL — как сказать</div>
+              <div class="tag">fit</div>
+            </div>
+            <div class="src">deep</div>
+          </summary>
+          <div class="a">
+            <p>«В Ozon-роли сильнее product highload и процессы большой инженерной машины. Здесь — <b>hands-on Tech Lead на greenfield в банковском контуре</b>: сам проектирую и пишу .NET, поднимаю КриптоПро/интеграцию, декомпозирую команде, отвечаю за качество и наблюдаемость с нуля. Наставничество и ревью обязательны, но доля кода на старте выше. Готов к удалёнке и к контуру СБ заказчика».</p>
+            <p>Если КриптоПро на практике ограничен — честно: «GOST/CMS/сертификаты понимаю, в проде делал [X]; CSP в K8s поднимал / не поднимал — готов закрыть на проекте по runbook и песочнице банка». Лучше граница, чем блеф.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+
     <!-- SENIOR BIGTECH -->
     <section data-section="senior">
       <h2>★ Senior C# — Ozon / МТС / общие каверзные <span>8+ лет · подробный разбор</span></h2>
