@@ -5093,7 +5093,7 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail1">
+            <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail1">
         <details>
           <summary>
             <div class="n">OF1</div>
@@ -5105,19 +5105,29 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Ядро:</b> стек и куча — про <b>место хранения</b>, а value/reference — про <b>семантику копирования</b>. Их нельзя склеивать в «struct всегда на стеке, class всегда в куче».</p>
-              <p><b>Стек:</b> у каждого потока свой; кадры методов, локали, return address. Быстро, но жизнь кадра = вызов метода (плюс escape analysis JIT может убрать лишнее).</p>
-              <p><b>Куча (managed heap):</b> объекты, на которые смотрят ссылки; жизнь решает GC (достижимость от корней: стеки потоков, static, регистры, handles).</p>
-              <p><b>Пример:</b> <code>struct Point</code> полем в <code>class Holder</code> лежит <b>внутри объекта в куче</b>. Локальный <code>Point p</code> без escape — обычно стек/регистр. <code>(object)p</code> — boxing → отдельный объект в куче.</p>
-              <p><b>Caveat:</b> reference-объект — в куче; сама переменная-ссылка может быть на стеке. <code>ref struct</code>/<code>Span</code> в кучу нельзя. JIT иногда кладёт маленький class на стек, если доказал отсутствие escape.</p>
+              <p><b>Готовый ответ ~60 сек:</b> «Стек и куча — про место хранения. Value/reference — про копирование. Struct не всегда на стеке: поле класса лежит в куче внутри объекта. Локальный struct без escape — обычно стек. Class-объект в куче, ссылка на него может быть на стеке. GC смотрит достижимость от корней, не “считает ссылки вручную”.»</p>
+              <p><b>Ассоциация:</b> стек потока — стопка тарелок на столе официанта (свой стол = свой поток). Куча — общий склад с бирками-ссылками. Struct в поле класса — монета <b>в кармане куртки на складе</b>, не «на столе».</p>
             </div>
-            <p class="why">Фраза, которую ждут: «Не тип определяет стек/кучу, а storage location и достижимость».</p>
-            <h4>Ещё детали, если копают</h4>
+<pre><code>Поток A                Поток B              Managed heap
+┌─────────┐            ┌─────────┐          ┌──────────────────┐
+│ кадр M  │            │ кадр N  │          │ Holder @0xAAA    │
+│  p(x,y) │← локальный │  href ──┼─────────►│  Point p {1,2}   │← struct ВНУТРИ
+│  href'──┼────────────┼─────────┼─────────►│                  │   объекта в куче
+└─────────┘  стек A    └─────────┘ стек B   └──────────────────┘
+У каждого потока СВОЙ стек. Куча — общая на процесс (см. OF4: при Server GC куч несколько).</code></pre>
+<pre><code>class Holder { public Point P; }          // Point лежит в куче внутри Holder
+struct Point { public int X, Y; }
+
+void Demo() {
+    Point local = new(1, 2);             // обычно стек/регистр
+    var h = new Holder { P = local };    // h — ссылка на стеке → объект в куче;
+                                         // h.P — копия/поле внутри кучи
+    object boxed = local;                // boxing: НОВЫЙ объект в куче
+}</code></pre>
             <ul>
-              <li><b>Корни GC:</b> стеки потоков, static, регистры CPU, GC handles (в т.ч. pinned).</li>
-              <li><b>Native heap</b> отдельно: loader, JIT, native alloc — не путать с managed heap.</li>
-              <li><b>Large object (≥85 000 байт)</b> → LOH; редкий compact; POH — для долгоживущих pinned.</li>
-              <li>Локальный <code>int[]</code> маленький может уйти в кучу (массив — reference type), даже если переменная на стеке хранит только ссылку.</li>
+              <li><b>Не говорить:</b> «value types всегда на стеке, reference всегда в куче».</li>
+              <li><b>Говорить:</b> storage location + семантика копирования; массив — reference, элементы value — inline в куче массива.</li>
+              <li><code>Span</code>/<code>ref struct</code> в кучу нельзя; JIT иногда стекует маленький class при escape analysis.</li>
             </ul>
           </div>
         </details>
@@ -5135,23 +5145,25 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Ядро:</b> struct — когда нужна value-семантика, маленькие неизменяемые данные, меньше аллокаций/pressure на GC. Class — идентичность, наследование, долгая жизнь, крупные объекты.</p>
+              <p><b>Готовый ответ ~60 сек:</b> «Struct — маленькие неизменяемые значения с value-семантикой и меньше аллокаций: Point, деньги, цвет, enumerator, Span/ValueTask. Class — сущность с Id, сервис, наследование, большой объект. Массив Point[] — одна аллокация, элементы inline. Mutable struct и boxing в interface убивают выгоду.»</p>
+              <p><b>Ассоциация:</b> struct — купюра (копия = другие деньги в руке). Class — сейф с номером (все держат ключ-ссылку на один сейф).</p>
             </div>
-            <h4>Когда struct уместен (называй 4–5 штук)</h4>
-            <ul>
-              <li><b>Координаты / деньги / цвет:</b> <code>readonly struct DecimalMoney</code>, <code>Point</code>, <code>DateOnly</code>-подобные обёртки.</li>
-              <li><b>DTO в hot path</b> маленького размера (&lt;~16–32 байт как ориентир), особенно массивы: <code>Point[]</code> — элементы inline, одна аллокация массива.</li>
-              <li><b>Enumerator’ы</b> (<code>List&lt;T&gt;.Enumerator</code>) — struct, чтобы не боксить в <code>foreach</code>.</li>
-              <li><b><code>ValueTask</code> / <code>Span</code> / <code>Memory</code></b> — специальные value types под perf.</li>
-              <li><b><code>record struct</code></b> — value equality без кучи на сам record.</li>
-            </ul>
-            <h4>Когда class</h4>
-            <ul>
-              <li>Сущности с Id/жизненным циклом (Order, User), сервисы, всё с наследованием/полиморфизмом.</li>
-              <li>Большие объекты — копирование struct дороже передачи ссылки.</li>
-              <li>Нужна ссылочная идентичность и мутации, видимые всем держателям ссылки.</li>
-            </ul>
-            <p><b>Caveat:</b> mutable struct в коллекциях/свойствах — классическая ловушка (копия). Boxing в interface/<code>object</code> убивает выигрыш. «Struct всегда быстрее» — нет.</p>
+<pre><code>struct  → «передал копию»     class → «передал адрес»
+a = b;  → у a свои поля       a = b; → a и b смотрят на один объект
+
+Когда struct:                    Когда class:
+✓ Point, Color, Money (&lt;~32B)   ✓ Order, User, DbContext
+✓ Point[1_000_000] inline       ✓ сервисы, полиморфизм
+✓ List&lt;T&gt;.Enumerator            ✓ размер большой / мутации всем видны
+✓ readonly record struct
+✗ «всегда быстрее class» — нет, большая struct дорого копируется</code></pre>
+<pre><code>readonly struct Money {
+    public Money(decimal amount) => Amount = amount;
+    public decimal Amount { get; }
+}
+// плохо: mutable struct в List — get возвращает КОПИЮ, изменение теряется
+// плохо: interface IEquatable на struct → часто boxing, если нет аккуратной реализации</code></pre>
+            <p><b>Назови вслух 5 применений struct:</b> координаты; money/DTO; массив значений; enumerator; Span/ValueTask/record struct.</p>
           </div>
         </details>
       </article>
@@ -5168,25 +5180,33 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Ядро:</b> <code>IDisposable</code> — контракт <b>детерминированного</b> освобождения ресурсов (сокеты, файлы, <code>DbConnection</code>, таймеры, подписки). GC сам <code>Dispose</code> <b>не вызывает</b>.</p>
-              <p><b>Пример:</b> <code>await using var conn = ...</code> / <code>using</code> → <code>Dispose</code>/<code>DisposeAsync</code> в finally. Подписка на событие — отписка в Dispose, иначе утечка через делегат.</p>
-              <p><b>Паттерн:</b> публичный <code>Dispose()</code> → <code>Dispose(true)</code> + <code>GC.SuppressFinalize(this)</code>. Финализатор (если нужен) → <code>Dispose(false)</code> только для unmanaged. Для unmanaged сегодня предпочитают <code>SafeHandle</code>, а не ручной финализатор.</p>
+              <p><b>Готовый ответ ~60 сек:</b> «IDisposable — детерминированно отдать ресурс сейчас: файл, сокет, DbConnection, подписка. GC Dispose сам не вызывает. using/await using гарантирует вызов. Финализатор ≠ Dispose и ненадёжен по времени; для native — SafeHandle. Без Dispose managed-память часто соберёт GC, а вот handles/подписки утекут.»</p>
+              <p><b>Ассоциация:</b> GC — уборщик ночью (когда дойдёт). Dispose — «верни ключ от переговорки <b>сейчас</b>, иначе следующие не зайдут» (пул соединений).</p>
             </div>
-<pre><code>public sealed class FileToken : IDisposable
-{
-    private FileStream? _stream;
-    public FileToken(string path) =&gt; _stream = File.OpenRead(path);
-    public void Dispose()
-    {
-        _stream?.Dispose();
-        _stream = null;
-        GC.SuppressFinalize(this); // если был финализатор
-    }
-}
-// sealed + SafeHandle → часто полный Dispose(bool) не нужен</code></pre>
+<pre><code>Жизнь ресурса:
+
+  new FileStream ──► работа ──► Dispose/using ──► OS handle свободен
+                         │
+                         └── забыли Dispose ──► handle висит до финализации
+                                               (поздно/непредсказуемо) или до конца процесса
+
+Dispose pattern (классика):
+  Dispose()        → Dispose(true) + GC.SuppressFinalize(this)
+  ~Type()          → Dispose(false)   // только unmanaged
+  Dispose(bool)    → if disposing: чужие IDisposable; всегда: native
+
+Сейчас: sealed + SafeHandle / using → полный паттерн часто не нужен.</code></pre>
+<pre><code>await using var conn = new NpgsqlConnection(cs);
+await conn.OpenAsync(ct);
+// DisposeAsync закроет соединение → вернёт в пул
+
+// подписка
+PriceFeed.Updated += OnUpdated;
+public void Dispose() => PriceFeed.Updated -= OnUpdated; // иначе утечка через делегат</code></pre>
             <ul>
-              <li><b>Верно:</b> Dispose для unmanaged + чужих IDisposable, которые ты владеешь; идемпотентность Dispose; не трогать другие managed-объекты из финализатора.</li>
-              <li><b>Неверно:</b> «GC вызовет Dispose»; «финализатор = Dispose»; «без Dispose всегда утечка managed-памяти» (часто нет — утекает native/handles/подписки).</li>
+              <li><b>Миф:</b> «GC вызовет Dispose» — нет.</li>
+              <li><b>Миф:</b> «нет Dispose = утечка managed-памяти» — не всегда; чаще native/handles/event.</li>
+              <li><b>Факт:</b> идемпотентный Dispose; из финализатора не трогай другие managed-объекты.</li>
             </ul>
           </div>
         </details>
@@ -5204,22 +5224,27 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Стеки:</b> <b>по одному на каждый поток</b> (thread). 100 потоков ≈ 100 стеков. Это нативные стеки ОС; на них кадры managed-вызовов и корни для GC.</p>
-              <p><b>Управляемые кучи (GC heaps):</b></p>
-              <ul>
-                <li><b>Workstation GC</b> — обычно <b>одна</b> managed heap.</li>
-                <li><b>Server GC</b> (типичный ASP.NET Core на сервере) — <b>несколько heap’ов</b>, по умолчанию порядка <b>числа логических CPU</b> (1 heap + GC-thread на процессор; можно ограничить <code>DOTNET_GCHeapCount</code>).</li>
-              </ul>
-              <p>Каждый такой heap содержит области SOH (gen0/1/2) и LOH; с .NET 5+ ещё POH (pinned object heap) как отдельная куча/область для долго живущих pin’ов.</p>
-              <p><b>Caveat:</b> «одна куча на процесс» — верно только для workstation. На вопрос «сколько куч» сначала спроси/скажи режим GC. Плюс есть нативные аллокации вне managed heap (native, GC bookkeeping).</p>
+              <p><b>Готовый ответ ~60 сек:</b> «Стеков столько, сколько потоков — у каждого thread свой стек. Управляемых GC-куч: при Workstation обычно одна; при Server GC (типичный ASP.NET) — примерно по числу логических CPU, настраивается HeapCount. Внутри каждой кучи — поколения SOH, LOH; есть ещё POH. RSS процесса ≠ число GC heaps.»</p>
+              <p><b>Ассоциация:</b> стеки — личные блокноты сотрудников. Куча workstation — один общий склад. Server GC — несколько складов рядом (по цехам/CPU), чтобы уборка шла параллельно.</p>
             </div>
-            <p class="why">Короткий ответ на собесе: «Стеков = число потоков. Куч GC: 1 при workstation; при server — примерно по CPU, настраивается HeapCount. Внутри — поколения, LOH, POH».</p>
-            <h4>Как проверить/уточнить на практике</h4>
+<pre><code>.NET процесс (Server GC, 4 CPU) — схема:
+
+  Thread1  Thread2  Thread3  Finalizer  GC threads...
+    │ стек   │ стек   │ стек    │ стек
+    ▼        ▼        ▼         ▼
+  ┌─────────────────────────────────────────────┐
+  │  GC Heap #0      GC Heap #1     ... #3      │  ← обычно ≈ CPU
+  │  SOH gen0/1/2    SOH ...                    │
+  │  LOH             LOH                        │
+  │  (+ POH в рантайме для pinned)              │
+  └─────────────────────────────────────────────┘
+  + native memory (JIT, loader, alloc вне GC)
+
+Workstation GC: чаще ОДИН GC heap на процесс.</code></pre>
             <ul>
-              <li>ASP.NET Core на Linux/K8s обычно <b>Server GC</b> (если не выключили).</li>
-              <li>Конфиг: <code>DOTNET_GCHeapCount</code>, <code>System.GC.HeapCount</code>, affinitize.</li>
-              <li>Thread pool threads, finalizer thread, GC threads — у <b>каждого</b> свой стек; поэтому «стеков много», даже в «простом» сервисе.</li>
-              <li>Не путать: «куча процесса» в OS (RSS/Working Set) ≠ число GC heaps.</li>
+              <li>ASP.NET Core на сервере → обычно <b>Server GC</b>.</li>
+              <li>Лимит: <code>DOTNET_GCHeapCount</code> / <code>System.GC.HeapCount</code>.</li>
+              <li>Даже «простой» сервис: thread pool + finalizer = уже много стеков.</li>
             </ul>
           </div>
         </details>
@@ -5237,34 +5262,37 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>Ядро (три lifetime):</b></p>
-              <ul>
-                <li><b>Transient</b> — новый экземпляр <b>на каждое разрешение</b> из контейнера.</li>
-                <li><b>Scoped</b> — один на <b>scope</b> (в ASP.NET Core обычно = один HTTP-request). Не «магия на запрос» воркере: там scope создаёшь сам.</li>
-                <li><b>Singleton</b> — один на корневой <code>IServiceProvider</code> / процесс.</li>
-              </ul>
-              <p><b>Пример:</b> <code>DbContext</code> → Scoped. <code>HttpClient</code> через <code>IHttpClientFactory</code> (не сырой singleton HttpClient без factory). Тяжёлая статистика/кэш → Singleton.</p>
-              <p><b>Caveat — captive dependency:</b> Singleton <b>не должен</b> захватывать Scoped (ValidateScopes поймает). Singleton←Transient формально можно, но transient живёт как singleton. Disposable transient, созданный из root, удерживается контейнером до shutdown → утечка.</p>
+              <p><b>Готовый ответ ~60 сек:</b> «Transient — новый на каждый resolve. Scoped — один на scope, в ASP.NET Core обычно на HTTP-request; в Worker scope создаю сам. Singleton — один на процесс. DbContext = Scoped. Captive dependency: Singleton не должен захватывать Scoped. Disposable, созданный контейнером, dispose’ится со scope; transient из root копится до shutdown.»</p>
+              <p><b>Ассоциация:</b> Transient — одноразовый стаканчик. Scoped — поднос на один заказ гостя (request). Singleton — кулер в офисе на весь день.</p>
             </div>
-<pre><code>services.AddTransient&lt;IMailer, Mailer&gt;();      // каждый Resolve — новый
-services.AddScoped&lt;AppDbContext&gt;();            // на request/scope
-services.AddSingleton&lt;IConnectionMultiplexer&gt;(_ =&gt; ConnectionMultiplexer.Connect(...));
+<pre><code>Время жизни (ось = жизнь приложения):
 
-// Worker:
-await using var scope = provider.CreateAsyncScope();
-var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();</code></pre>
-            <p><b>Что договорить, чтобы ответ был «полным»:</b> кто делает Dispose (scope при освобождении), вложенные scope, <code>IDbContextFactory</code> для параллелизма, почему нельзя один Scoped DbContext в <code>Task.WhenAll</code>.</p>
-            <h4>Ещё глубже (часто добивают)</h4>
-            <ul>
-              <li><b>Кто владеет:</b> контейнер dispose’ит disposable, которые <b>сам создал</b>, при освобождении scope/root. Экземпляр, отданный фабрикой «снаружи», может быть на твоей ответственности.</li>
-              <li><b>Open generic / keyed services</b> (.NET 8+) — уточни версию, если спросят.</li>
-              <li><b>Тест:</b> «Singleton сервис просит Scoped DbContext» → либо factory/scope внутри метода, либо redesign; не «просто AddScoped на сервис».</li>
-            </ul>
+Singleton  ████████████████████████████████████  до stop
+Scoped     ██ request1 ██   ██ request2 ██       новый на каждый scope
+Transient  █ █ █ █ █  внутри одного request тоже новые
+
+Captive dependency (плохо):
+  Singleton Service ──держит──► Scoped DbContext
+  DbContext живёт «вечно» как singleton → баги/утечки/потоки
+
+Worker:
+  await using var scope = provider.CreateAsyncScope();
+  var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();
+  // ... работа ...
+  // Dispose scope → Dispose DbContext</code></pre>
+<pre><code>services.AddTransient&lt;IMailer, Mailer&gt;();
+services.AddScoped&lt;AppDbContext&gt;();
+services.AddSingleton&lt;IConnectionMultiplexer&gt;(_ =&gt; ConnectionMultiplexer.Connect(cs));
+// HttpClient — через IHttpClientFactory, не «new HttpClient» в singleton-сервисе бездумно
+
+// нельзя: один Scoped DbContext в Task.WhenAll — не thread-safe
+// можно: IDbContextFactory&lt;AppDbContext&gt; и контекст на задачу</code></pre>
+            <p><b>Чтобы ответ считали полным, договори:</b> кто Dispose (scope), ValidateScopes, factory для параллелизма, scoped ≠ «магия request» вне ASP.NET.</p>
           </div>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory sync fail start" id="ofail6">
+<article class="card" data-tags="ozon ozonhr csharp senior theory sync fail start" id="ofail6">
         <details>
           <summary>
             <div class="n">OF6</div>
