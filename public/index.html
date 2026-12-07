@@ -302,6 +302,7 @@
         <button data-filter="lang">Язык / CLR</button>
         <button data-filter="algo">Алгоритмы</button>
         <button data-filter="live">Ozon live-coding</button>
+        <button data-filter="theory">Ozon теория deep</button>
         <button data-filter="design">System Design</button>
         <button data-filter="hr">HR / soft</button>
         <button data-filter="shadow">ShadowHint</button>
@@ -4562,6 +4563,437 @@ Singleton  — один на корневой provider для этой реги�
 
 
 
+
+    <section data-section="ozon-theory" id="ozon-theory">
+      <h2>Ozon · теория скрининга deep <span>изоляция · WAL/VACUUM · SQL · highload · сеть · .NET</span></h2>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="pgx0">
+        <details open>
+          <summary>
+            <div class="n">PGX0</div>
+            <div>
+              <div class="q">Карта: что учить по Postgres перед скринингом Ozon</div>
+              <div class="tag">meta</div>
+            </div>
+            <div class="src">docs + Ozon screens</div>
+          </summary>
+          <div class="a">
+            <p>Уже есть краткие <b>P1–P4</b>. Этот блок — «почему / когда / ловушка» с ассоциациями. Порядок повторения:</p>
+            <ol>
+              <li><b>PGX1–PGX3</b> — изоляции и аномалии (самое каверзное).</li>
+              <li><b>PGV1–PGV3</b> — WAL, VACUUM/FULL, matview.</li>
+              <li><b>SQLX1–SQLX3</b> — окна, JOIN’ы, EXPLAIN.</li>
+              <li><b>SDX1</b> — салфетка на миллионы событий.</li>
+              <li><b>NETW1 + NETX1 + OZQ1</b> — сеть, .NET, список каверз.</li>
+            </ol>
+            <p><b>Ассоциация:</b> MVCC = «библиотека с ксерокопиями страниц»: читатели не ждут писателей, но копий становится много → нужен уборщик (VACUUM).</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="pgx1">
+        <details>
+          <summary>
+            <div class="n">PGX1</div>
+            <div>
+              <div class="q">Уровни изоляции PostgreSQL: таблица + что реально в PG</div>
+              <div class="tag">isolation</div>
+            </div>
+            <div class="src">postgresql.org/transaction-iso</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> в PostgreSQL реализованы три уровня. <code>READ UNCOMMITTED</code> = <code>READ COMMITTED</code>. Default — Read Committed. Snapshot у RC — на <b>команду</b>; у RR/Serializable — на <b>первую</b> query/DML транзакции.</p>
+              <p><b>Пример-ассоциация:</b> RC — «каждый SELECT как новый взгляд в окно». RR — «закрыли шторы в начале разговора: снаружи мир замер». Serializable — «ещё и полиция следит, чтобы история комнаты могла случиться по очереди».</p>
+            </div>
+            <table class="review-table">
+              <thead><tr><th>Уровень</th><th>Dirty</th><th>Non-repeatable</th><th>Phantom</th><th>Serialization anomaly</th></tr></thead>
+              <tbody>
+                <tr><td>Read Uncommitted</td><td>в стандарте да / в PG нет</td><td>да</td><td>да</td><td>да</td></tr>
+                <tr><td>Read Committed</td><td>нет</td><td>да</td><td>да</td><td>да</td></tr>
+                <tr><td>Repeatable Read</td><td>нет</td><td>нет</td><td>в PG нет (строже стандарта)</td><td>да (write skew)</td></tr>
+                <tr><td>Serializable</td><td>нет</td><td>нет</td><td>нет</td><td>нет (иначе 40001)</td></tr>
+              </tbody>
+            </table>
+            <p><b>Caveat:</b> «фантомов нет в RR» — про PostgreSQL. В других СУБД RR может допускать phantoms. Не переноси слепо.</p>
+<pre><code>BEGIN ISOLATION LEVEL REPEATABLE READ;
+-- ...
+COMMIT;
+-- или: SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;</code></pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="pgx2">
+        <details>
+          <summary>
+            <div class="n">PGX2</div>
+            <div>
+              <div class="q">Аномалии простыми словами + когда какой уровень</div>
+              <div class="tag">when / why</div>
+            </div>
+            <div class="src">interview framing</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Dirty read:</b> прочитал чужой незакоммиченный черновик. В PG не бывает.</p>
+              <p><b>Non-repeatable:</b> два SELECT одной строки — разные значения (кто-то закоммитил UPDATE между ними). Норма для RC.</p>
+              <p><b>Phantom:</b> два SELECT по условию — разный <b>набор</b> строк (вставили подходящую). В PG RR/SSI режет.</p>
+              <p><b>Write skew:</b> оба прочитали «ок», оба записали разные строки, вместе нарушили инвариант (два врача / два ключа). RR <b>не</b> спасает → Serializable или явный lock/constraint.</p>
+            </div>
+            <h4>Когда имеет смысл</h4>
+            <ul>
+              <li><b>Read Committed</b> — 90% OLTP: заказ, outbox, обычный API. Дешёвый, меньше retry.</li>
+              <li><b>Repeatable Read</b> — отчёт «согласованный снимок», длинное чтение без желания видеть чужие коммиты; или миграция данных пачкой. <b>Не</b> для инварианта «ровно N активных» без доп. защиты.</li>
+              <li><b>Serializable</b> — сложный инвариант на наборе строк, который лень/опасно выражать UNIQUE/lock. Цена: мониторинг SSI + <b>retry всей TX</b> при 40001. Все писатели инварианта должны быть на Serializable (или общем lock-протоколе).</li>
+            </ul>
+            <h4>Когда нет смысла</h4>
+            <ul>
+              <li>Ставить Serializable «на всякий» на весь сервис — p99 и abort rate.</li>
+              <li>Лечить дубль первой вставки изоляцией вместо <code>UNIQUE</code> + <code>ON CONFLICT</code>.</li>
+              <li>Думать, что <code>FOR UPDATE</code> на пустом SELECT защитит будущую строку.</li>
+            </ul>
+            <p><b>Фраза:</b> «Сначала constraint и короткий RC. Serializable — точечно на инвариант множества, с retry-обёрткой».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="pgx3">
+        <details>
+          <summary>
+            <div class="n">PGX3</div>
+            <div>
+              <div class="q">Write skew: два ключа, «минимум один активный»</div>
+              <div class="tag">каверза · SSI</div>
+            </div>
+            <div class="src">APR1 / docs</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> при двух активных ключах два сеанса в RR видят count=2, каждый гасит <b>свой</b> — конфликта строк нет, инвариант «≥1» мёртв.</p>
+              <p><b>Пример:</b> см. APR1. Лечение: Serializable + retry на 40001 <b>или</b> в RC взять lock на родительскую строку контура и пересчитать.</p>
+              <p><b>Caveat:</b> 40001 бывает и в RR при конфликте записи. Retry = заново чтения + решение; HTTP/CSP из retry-цикла убрать в outbox после COMMIT.</p>
+            </div>
+<pre><code>-- Вариант A
+BEGIN ISOLATION LEVEL SERIALIZABLE;
+SELECT count(*) FROM keys WHERE tenant=:t AND active;
+-- если count>1: UPDATE ... SET active=false WHERE id=:id AND active;
+COMMIT; -- ловим 40001 → backoff → снова BEGIN
+
+-- Вариант B (RC): SELECT * FROM tenants WHERE id=:t FOR UPDATE;
+-- затем проверка count и UPDATE дочерней строки в той же TX</code></pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="pgv1">
+        <details>
+          <summary>
+            <div class="n">PGV1</div>
+            <div>
+              <div class="q">WAL и checkpoint: зачем журналу жить отдельно от таблицы</div>
+              <div class="tag">WAL</div>
+            </div>
+            <div class="src">postgresql.org/wal</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> WAL (Write-Ahead Log) — «сначала дневник, потом книга». Изменение страницы сначала пишется в журнал, commit может вернуть OK до flush всех dirty pages. После краша — redo из WAL.</p>
+              <p><b>Ассоциация:</b> кассовый чек до обновления витрины: чек есть → можно восстановить витрину.</p>
+              <p><b>Checkpoint:</b> периодический «снимок прогресса» — dirty pages на диск, позиция в WAL, с которой recovery можно начать ближе. Чаще checkpoint → быстрее recovery, но больше I/O (и full-page writes после checkpoint раздувают WAL).</p>
+            </div>
+            <ul>
+              <li><b>CDC/Debezium</b> читает изменения из WAL через replication slot — слот не двигается → WAL копится на диске.</li>
+              <li><b>Смысла нет:</b> «отключим WAL для скорости» в проде OLTP — потеря durability.</li>
+            </ul>
+            <p class="why">Фраза: «Durability и репликация/CDC стоят на WAL; monitor replication slot lag и disk».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="pgv2">
+        <details>
+          <summary>
+            <div class="n">PGV2</div>
+            <div>
+              <div class="q">VACUUM vs VACUUM FULL vs ANALYZE — когда что</div>
+              <div class="tag">VACUUM</div>
+            </div>
+            <div class="src">P3 deep · docs</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>VACUUM</b> — уборщик в открытом зале: помечает мёртвые tuple свободными, чистит индексы по возможности, обновляет visibility map, делает freeze. Обычные SELECT/DML живут. Файл на диске <b>может не сжаться</b>.</p>
+              <p><b>VACUUM FULL</b> — выселяем зал и переставляем мебель: AccessExclusiveLock, таблица переписывается, bloat сжимается. В проде — окно / только если bloat критичен и нет другого пути (часто <code>pg_repack</code> мягче).</p>
+              <p><b>ANALYZE</b> — обновляет статистику планировщика (не «чистит»). Без свежей статистики EXPLAIN врёт → плохие планы.</p>
+            </div>
+            <ul>
+              <li><b>Имеет смысл VACUUM:</b> hot UPDATE/DELETE таблицы, растущий <code>n_dead_tup</code>, деградация index-only.</li>
+              <li><b>Имеет смысл FULL:</b> после массового delete 80% таблицы и диск/seq scan боль; иначе сначала autovacuum tuning.</li>
+              <li><b>Нет смысла:</b> FULL по расписанию каждую ночь «для здоровья»; VACUUM вместо починки долгой TX, которая держит xmin horizon.</li>
+            </ul>
+<pre><code>VACUUM (VERBOSE, ANALYZE) orders;   -- часто достаточно
+-- VACUUM (FULL) orders;            -- блокирует! осознанно
+SELECT relname, n_dead_tup, last_autovacuum
+FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 20;</code></pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="pgv3">
+        <details>
+          <summary>
+            <div class="n">PGV3</div>
+            <div>
+              <div class="q">Materialized view: когда кэш в БД, а не Redis</div>
+              <div class="tag">matview</div>
+            </div>
+            <div class="src">REFRESH MATERIALIZED VIEW</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> matview — сохранённый результат SELECT. Читается как таблица, обновляется <code>REFRESH</code>.</p>
+              <p><b>Пример:</b> витрина «продажи по SKU за день» для отчётов. Онлайн-checkout на matview не сажай.</p>
+              <p><b>Caveat:</b> обычный REFRESH блокирует читателей matview. <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> не блокирует SELECT, но нужен <b>UNIQUE индекс без WHERE/expressions</b>, view уже populated, и параллельно только один refresh.</p>
+            </div>
+<pre><code>CREATE MATERIALIZED VIEW mv_sku_day AS
+SELECT sku_id, day, sum(qty) FROM order_items GROUP BY 1,2;
+
+CREATE UNIQUE INDEX ON mv_sku_day (sku_id, day);
+REFRESH MATERIALIZED VIEW CONCURRENTLY mv_sku_day;</code></pre>
+            <p><b>Vs Redis:</b> matview — SQL/join-friendly, транзакционно ближе к складу данных; Redis — низкая latency, TTL, не для сложной аналитики.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="sqlx1">
+        <details>
+          <summary>
+            <div class="n">SQLX1</div>
+            <div>
+              <div class="q">Оконные функции: ROW_NUMBER / RANK / SUM OVER</div>
+              <div class="tag">window</div>
+            </div>
+            <div class="src">«экранные» = window functions</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> window считает агрегат <b>по строкам вокруг текущей</b>, не схлопывая GROUP BY. «Окно» = PARTITION + ORDER.</p>
+              <p><b>Ассоциация:</b> GROUP BY — сложили чеки в одну сумму и выбросили детали. Window — сумма на чеке, но каждый товар остался в таблице.</p>
+            </div>
+<pre><code>-- последняя версия заказа на клиента
+SELECT * FROM (
+  SELECT o.*,
+         ROW_NUMBER() OVER (PARTITION BY customer_id
+                            ORDER BY created_at DESC) AS rn
+  FROM orders o
+) t WHERE rn = 1;
+
+-- RANK: одинаковые scores → одинаковый ранг, дырка после
+RANK() OVER (ORDER BY score DESC)
+
+-- накопительная сумма
+SUM(amount) OVER (PARTITION BY customer_id
+                  ORDER BY created_at
+                  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)</code></pre>
+            <p><b>Когда:</b> top-N в группе, dedup «оставить последнюю», running total, сравнение с предыдущей строкой (<code>LAG/LEAD</code>).</p>
+            <p><b>Когда нет:</b> вместо нормального <code>UNIQUE</code>/constraint; на огромной таблице без фильтра — тяжёлый Sort/WindowAgg.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="sqlx2">
+        <details>
+          <summary>
+            <div class="n">SQLX2</div>
+            <div>
+              <div class="q">JOIN’ы: INNER / LEFT / CROSS / anti-join / DISTINCT ON</div>
+              <div class="tag">SQL</div>
+            </div>
+            <div class="src">screening SQL</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>CROSS JOIN</b> — декартово произведение (каждая×каждая). Нужен для «все пары складов» / generate_series×dim. Случайный CROSS без фильтра — бомба.</p>
+              <p><b>Anti-join:</b> «заказы без оплаты» — <code>NOT EXISTS</code> / <code>LEFT JOIN … WHERE right IS NULL</code>. Часто лучше <code>NOT IN (subquery)</code> (NULL-ловушка).</p>
+            </div>
+<pre><code>-- anti-join
+SELECT c.* FROM customers c
+WHERE NOT EXISTS (
+  SELECT 1 FROM orders o WHERE o.customer_id = c.id
+);
+
+-- DISTINCT ON (PG): первая строка в порядке
+SELECT DISTINCT ON (customer_id) *
+FROM orders
+ORDER BY customer_id, created_at DESC;
+
+-- upsert
+INSERT INTO orders (client_id, idem_key, payload)
+VALUES (:c, :k, :p)
+ON CONFLICT (client_id, idem_key) DO NOTHING
+RETURNING id;</code></pre>
+            <p><b>Каверза:</b> <code>NOT IN (SELECT x …)</code> если subquery вернул NULL — весь предикат UNKNOWN → 0 строк. Предпочитай <code>NOT EXISTS</code>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg sql senior theory" id="sqlx3">
+        <details>
+          <summary>
+            <div class="n">SQLX3</div>
+            <div>
+              <div class="q">EXPLAIN: как читать план и что оптимизировать</div>
+              <div class="tag">optimizer</div>
+            </div>
+            <div class="src">P4 deep</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> <code>EXPLAIN (ANALYZE, BUFFERS)</code> — план + реальные времена/строки. Смотри: Seq Scan vs Index, NestLoop/Hash/Merge, rows estimated vs actual, buffers hit/read.</p>
+              <p><b>Пример:</b> estimate 100, actual 1_000_000 → статистика устарела или плохая корреляция → <code>ANALYZE</code>, иногда extended stats.</p>
+            </div>
+            <ul>
+              <li><b>Nested Loop</b> — ок на малых внешних + индекс внутри; взрыв на больших.</li>
+              <li><b>Hash Join</b> — большие множества равенства.</li>
+              <li><b>Merge Join</b> — оба входа отсортированы.</li>
+            </ul>
+            <p><b>Типовой фикс:</b> индекс под WHERE/JOIN/ORDER; убрать <code>WHERE func(col)</code> или expression index; keyset pagination вместо большого OFFSET; не SELECT * если нужен index-only.</p>
+<pre><code>EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM orders
+WHERE customer_id = 42 AND created_at &gt;= now() - interval '7 days'
+ORDER BY created_at DESC LIMIT 50;</code></pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr arch design senior theory kafka" id="sdx1">
+        <details>
+          <summary>
+            <div class="n">SDX1</div>
+            <div>
+              <div class="q">Салфетка: сервис на ~10M событий/мин (уточни /сек!)</div>
+              <div class="tag">highload design</div>
+            </div>
+            <div class="src">system design Ozon-style</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Сначала уточни единицы:</b> 10M/мин ≈ <b>167k/sec</b>; 10M/sec — другой класс (часто не одна PG). Без уточнения ошибёшься на 60×.</p>
+              <p><b>Ядро пути записи:</b> ingest API/SDK → Kafka (partition по ключу) → consumers батчами → hot store (Cassandra/ClickHouse/sharded PG) + optional OLAP. Синхронно в одну PG на 167k TPS обычно нельзя.</p>
+            </div>
+            <h4>Порядок величин</h4>
+            <ul>
+              <li>Один крепкий PG primary на простые insert — ориентир тысячи–десятки тысяч TPS (зависит от железа/индексов), не сотни тысяч.</li>
+              <li>Kafka легко принимает сотни тысяч msg/s на кластер при правильном batching (<code>linger.ms</code>, compression).</li>
+              <li>Партиции ≥ max parallel consumers; ключ = единица порядка (orderId), не random если нужен порядок.</li>
+            </ul>
+            <h4>Обязательные темы на доске</h4>
+            <ol>
+              <li>Идемпотентность (inbox / business key).</li>
+              <li>Backpressure: если consumer отстаёт — лаг, не «дожать PG».</li>
+              <li>Batching в БД (COPY / multi-row INSERT), не 1 roundtrip = 1 event.</li>
+              <li>Горячие ключи: отдельный путь / salting.</li>
+              <li>Наблюдаемость: produce rate, consumer lag, p99 write, error budget.</li>
+            </ol>
+<pre><code>Producers → Kafka topic events (N partitions)
+              ↓
+     Consumer group (batch 500–5k)
+              ↓
+   Shard router → PG shards / CH / object storage
+              ↓
+        Outbox/CDC → downstream</code></pre>
+            <p><b>Caveat:</b> «поставим 100 реплик API в одну таблицу orders» без шардирования — упрётесь в диск/WAL/индексы primary.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr senior theory csharp" id="netx1">
+        <details>
+          <summary>
+            <div class="n">NETX1</div>
+            <div>
+              <div class="q">.NET каверзы скрининга: потоки, Tasks, Expression, материализация</div>
+              <div class="tag">screening</div>
+            </div>
+            <div class="src">Ozon C# theory</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Thread vs Task:</b> поток ОС дорогой; Task — единица работы планировщика thread pool. <code>async</code> не создаёт поток на каждый await — освобождает поток на I/O.</p>
+              <p><b>Sync-over-async:</b> <code>.Result/.Wait()</code> на UI/ASP.NET → deadlock/starvation. В библиотеке — только async или явный sync API.</p>
+              <p><b>Expression vs делегат:</b> делегат исполняется; Expression — AST (EF→SQL). Материализация: <code>ToList/First/Count/foreach</code> — момент удара в БД/память.</p>
+            </div>
+            <ul>
+              <li><code>ValueTask</code> — когда часто синхронный hot path / pooling; не кэшируй ValueTask.</li>
+              <li>Channels — внутрипроцессная очередь с backpressure (см. S8).</li>
+              <li>K8s CPU limit ↔ GC/thread pool: мало CPU → длиннее паузы, медленнее injection потоков.</li>
+            </ul>
+            <p>Связанные карточки: Expression (Senior), materialization (разбор), OPR6 GetOrAdd, lock/await.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr senior theory" id="netw1">
+        <details>
+          <summary>
+            <div class="n">NETW1</div>
+            <div>
+              <div class="q">Сеть на скрининге: DNS → TCP → TLS → HTTP</div>
+              <div class="tag">network</div>
+            </div>
+            <div class="src">общие вопросы бигтеха</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>DNS:</b> stub → resolver → (кэш) → authoritative. A/AAAA — IP, CNAME — алиас, MX — почта. TTL кэша; NXDOMAIN тоже кэшируется.</p>
+              <p><b>TCP:</b> 3-way handshake SYN/SYN-ACK/ACK → поток байт с retransmission. <b>TLS</b> поверх: handshake (сертификат, ключи), потом encrypted application data. HTTP/1.1 keep-alive переиспользует TCP; HTTP/2 multiplexing.</p>
+              <p><b>Timeout ≠ отказ партнёра:</b> Unknown — ретрай только идемпотентно / с тем же ключом.</p>
+            </div>
+            <p><b>Ассоциация:</b> DNS — «справочник»; TCP — «труба с номерами пакетов»; TLS — «шторы на трубе»; HTTP — «записки по трубе».</p>
+            <ul>
+              <li>Зачем CDN/кэш DNS на edge.</li>
+              <li>Почему лишний TLS handshake бьёт p99 (нет connection pool / HttpClient anti-pattern).</li>
+              <li><code>HttpClient</code> через <code>IHttpClientFactory</code>, не <code>new</code> на запрос.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr senior theory pg kafka csharp" id="ozq1">
+        <details>
+          <summary>
+            <div class="n">OZQ1</div>
+            <div>
+              <div class="q">15 каверзных follow-up под техскрининг Ozon</div>
+              <div class="tag">drill</div>
+            </div>
+            <div class="src">Habr/Enigma/experience themes</div>
+          </summary>
+          <div class="a">
+            <ol>
+              <li>Почему в PG Read Uncommitted не даёт dirty read?</li>
+              <li>Чем RR в PG отличается от стандарта SQL?</li>
+              <li>Покажи write skew без конфликта строк.</li>
+              <li>Зачем VACUUM, если есть autovacuum?</li>
+              <li>Когда VACUUM FULL уместен и чем опасен?</li>
+              <li>Что будет, если replication slot «залип»?</li>
+              <li>Почему index есть, а Seq Scan в плане?</li>
+              <li><code>NOT IN</code> вернул 0 строк — почему?</li>
+              <li>ROW_NUMBER vs RANK — когда дырка в рангах?</li>
+              <li>10M/min vs 10M/sec — как меняется дизайн?</li>
+              <li>Можно ли exactly-once из API в Kafka в PG?</li>
+              <li>Почему <code>await</code> в <code>lock</code> нельзя / SemaphoreSlim ловушки?</li>
+              <li>Expression в EF: что нельзя вызвать внутри?</li>
+              <li>Когда материализовать IQueryable до фильтра — плохо?</li>
+              <li>DNS сменил IP, клиент ходит на старый — кто виноват (TTL)?</li>
+            </ol>
+            <p>Отвечай по 40–60 сек: ядро → мини-пример → caveat. Таймер.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
     <!-- PLATFORM ARCH DATA -->
     <section data-section="platform">
       <h2>★ Платформа вокруг кода: Postgres · Kafka · Архитектура · Паттерны · Алго <span>не только .NET</span></h2>
@@ -4695,6 +5127,7 @@ INCLUDE (cve_id, cvss);</pre>
             <h4>Wraparound</h4>
             <p>Transaction ID — 32-bit. Если не freeze'ить старые строки, ID «закольцуются» и Postgres остановит запись, чтобы не испортить данные. Anti-wraparound vacuum — критичный safety net.</p>
             <p class="why">На собесе: «мертвые строки → bloat → vacuum; freeze → wraparound; autovacuum надо мониторить на hot tables».</p>
+            <p>Подробнее с ассоциациями: <a href="#pgv1">PGV1 WAL</a>, <a href="#pgv2">PGV2 VACUUM/FULL</a>, <a href="#pgv3">PGV3 matview</a>, изоляции — <a href="#pgx1">PGX1–3</a>.</p>
           </div>
         </details>
       </article>
@@ -4713,6 +5146,7 @@ INCLUDE (cve_id, cvss);</pre>
             <h4>EXPLAIN (ANALYZE, BUFFERS)</h4>
             <p>Смотри: Seq Scan vs Index Scan, rows estimate vs actual, nested loop/hash/merge join. Если estimate врёт — устаревшая статистика → <code>ANALYZE</code>.</p>
 
+            <p>Deep-разбор изоляций и аномалий: <a href="#pgx1">PGX1–PGX3</a>. Окна/JOIN/EXPLAIN: <a href="#sqlx1">SQLX1–3</a>. Highload-салфетка: <a href="#sdx1">SDX1</a>.</p>
             <h4>Изоляции (коротко)</h4>
             <ul>
               <li><b>Read Committed</b> (default PostgreSQL): обычный SELECT видит снимок на начало команды с собственными изменениями; два SELECT могут увидеть разное. При конкурентном UPDATE условие WHERE для изменённой строки проверяется вновь. Read Uncommitted в PostgreSQL ведёт себя как Read Committed.</li>
