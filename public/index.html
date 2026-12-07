@@ -2210,6 +2210,205 @@ await tx.CommitAsync();
     </section>
 
 
+    <section data-section="alfa">
+      <h2>★ Альфа — deep pack (GPT) <span>AX1–AX9 · подробно</span></h2>
+
+      <article class="card" data-tags="alfa crypto">
+        <details open>
+          <summary>
+            <div class="n">AX1</div>
+            <div>
+              <div class="q">CSP vs LibCore — полный ответ Tech Lead</div>
+              <div class="tag">deep</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p>CSP и LibCore — <b>не две библиотеки на выбор</b>. <b>CSP</b> — СКЗИ/провайдер: ГОСТ, контейнеры ключей, токены, лицензии, натив ОС. Здесь реально выполняется операция с закрытым ключом. <b>LibCore (КриптоПро .NET)</b> — managed API: <code>CpSignedCms</code>, <code>CpCmsSigner</code>, <code>CpX509Certificate2</code>. NuGet без совместимого CSP/лицензии/контейнера <b>не подпишет</b>.</p>
+            <p>На проде: compatibility matrix (ОС, arch, CSP, LibCore, тип контейнера, права процесса). Крипто — в <b>adapter / crypto-service</b>: бизнес отдаёт байты + keyId + профиль, не знает store/PIN. На старте — self-check; readiness учитывает доступность провайдера.</p>
+<pre>public interface IDocumentSigner {
+  Task&lt;byte[]&gt; SignDetachedAsync(ReadOnlyMemory&lt;byte&gt; content, string keyId, CancellationToken ct);
+}</pre>
+            <p class="why"><b>Ловушка:</b> засунуть только managed DLL в образ и ждать ГОСТ. <b>Follow-up:</b> как обновлять CSP/LibCore без одновременного релиза всех сервисов?</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto">
+        <details>
+          <summary>
+            <div class="n">AX2</div>
+            <div>
+              <div class="q">УКЭП / УНЭП / МЧД — четыре независимые проверки</div>
+              <div class="tag">deep</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p>Подпись, доверие к сертификату, полномочия и бизнес-допустимость — <b>разные оси</b>. УКЭП сильнее юридически (квалифицированный сертификат/средство). УНЭП — криптоцелость, но сила часто по договору. <b>МЧД</b> не делает УНЭП→УКЭП и не чинит плохой сертификат: она про право действовать от организации.</p>
+            <p>В коде/аудите храни не bool <code>IsValid</code>, а snapshot:</p>
+<pre>record AcceptanceDecision(
+  bool CryptographyValid,
+  bool CertificateTrusted,
+  bool AuthorityValid,
+  bool OperationAllowed,
+  string PolicyVersion,
+  IReadOnlyList&lt;string&gt; Reasons);</pre>
+            <p>Через 3 года должно быть ясно, <b>почему приняли тогда</b> (версии правил, CRL/OCSP evidence), даже если сертификат уже истёк.</p>
+            <p class="why"><b>Ловушка:</b> «УКЭП валидна ⇒ сотрудник имел право подписать за юрлицо».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto">
+        <details>
+          <summary>
+            <div class="n">AX3</div>
+            <div>
+              <div class="q">Detached CMS + поток CpSignedCms + идемпотентность</div>
+              <div class="tag">deep</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p><b>Detached</b> — подпись отдельно от файла; при verify обязаны те же байты. Связь не по имени файла, а по <code>document_version_id</code> + digest + длина. Сертификат выбираем по <b>keyId→thumbprint/issuer+serial</b>, не по Subject «как в UI».</p>
+<pre>var content = new ContentInfo(canonicalBytes);
+var signedCms = new CpSignedCms(content, detached: true);
+var signer = new CpCmsSigner(certificate);
+signer.SignedAttributes.Add(new Pkcs9SigningTime(clock.UtcNow));
+signedCms.ComputeSignature(signer, silent: true);
+var cmsBytes = signedCms.Encode();
+// сразу локальный verify теми же байтами — но это НЕ банковская приёмка
+</pre>
+            <p>Уникальность <code>(document_version_id, signer_id, profile)</code>: повтор после timeout возвращает тот же артефакт. В аудит — алгоритмы и version canonicalizer, <b>не PIN</b>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto">
+        <details>
+          <summary>
+            <div class="n">AX4</div>
+            <div>
+              <div class="q">CheckSignature(true) ≠ банк принял + канонизация</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p><code>CheckSignature(true)</code> — математика подписи. Дальше отдельно: цепочка на момент T, отзыв, профиль CAdES/атрибуты, УЦ whitelist, МЧД, бизнес-правило. OCSP down → не <code>Valid</code>, а <code>Indeterminate</code> + политика hard-fail для платежей.</p>
+            <p><b>Канонизация:</b> подписываются байты, не «смысл JSON». Фиксируй профиль: UTF-8, порядок полей, числа, даты, null. Лучше подписывать immutable binary blob. Golden-тесты на стабильный digest. Новый canonicalizer = новая версия, старые документы проверяются старой.</p>
+<pre>byte[] canonical = canonicalizers.Get("payment-json/v2").Canonicalize(doc);
+// store profile + digest + length with DocumentVersion
+</pre>
+            <p class="why"><b>Ловушка:</b> deserialize→serialize и verify «почти того же» JSON.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa crypto devops">
+        <details>
+          <summary>
+            <div class="n">AX5</div>
+            <div>
+              <div class="q">Ключи в K8s + crypto-service fail-closed</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p>K8s Secret ≠ HSM. Предпочтительно неэкспортируемый ключ / DSS / выделенный signer. Файловые контейнеры CSP — отдельный volume/CSI, минимальный RBAC, не PIN в env. Ротация: dual period, атомарный keyId, старый ключ только для verify истории.</p>
+            <p><b>Fail-closed:</b> нет ключа / неизвестен профиль / audit не пишется → отказ, не «возьми соседний сертификат из store». Контракт signer: operation + tenant + keyId + digest + idempotency key — не универсальный oracle «подпиши что угодно». mTLS между сервисами + policy who can use which keyId.</p>
+<pre>if (!policy.CanSign(caller, request.KeyId, request.Operation))
+  return SignResult.Denied("SIGN_POLICY_DENIED");
+return await idempotency.ExecuteAsync(caller, request.IdempotencyKey, request.DocumentDigest,
+  () => signer.SignAsync(request, ct));
+</pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa ef">
+        <details>
+          <summary>
+            <div class="n">AX6</div>
+            <div>
+              <div class="q">DbContext / N+1 / кэшбэк 1 раз в сутки — подробно</div>
+              <div class="tag">deep</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p>DbContext scoped на request; не singleton; в consumer — scope на сообщение. Read-only: <code>AsNoTracking</code> + проекции. N+1 лечи проекцией/`Include`/split query по метрикам SQL, не «Include всё».</p>
+            <p><b>«Раз в сутки»:</b> check-then-act без unique = гонка. Нужен <code>UNIQUE (customer_id, campaign_id, business_date)</code> + при необходимости <code>FOR UPDATE</code> на кошельке/агрегате. <code>business_date</code> — в явной TZ. Внешние HTTP внутри транзакции — нельзя.</p>
+<pre>CREATE UNIQUE INDEX ux_daily_cashback
+  ON daily_cashback(customer_id, campaign_id, business_date);
+-- INSERT ... ON CONFLICT DO NOTHING / return existing
+</pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa design kafka">
+        <details>
+          <summary>
+            <div class="n">AX7</div>
+            <div>
+              <div class="q">Outbox vs dual-write — эталонная речь</div>
+              <div class="tag">hard</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p>Dual-write (БД, потом Kafka) всегда имеет окно потери/дубля. Outbox: в одной TX агрегат + outbox row; publisher шлёт после commit; delivery <b>at-least-once</b> → consumer с inbox/unique. Не обещай exactly-once без границы.</p>
+<pre>await using var tx = await db.Database.BeginTransactionAsync(ct);
+document.MarkSigned(signatureId);
+db.Outbox.Add(OutboxMessage.From(new DocumentSignedV1(...)));
+await db.SaveChangesAsync(ct);
+await tx.CommitAsync(ct);
+// SELECT ... FOR UPDATE SKIP LOCKED WHERE published_at IS NULL
+</pre>
+            <p>Метрика №1: <b>outbox_oldest_unpublished_seconds</b>, не только depth. Consumer тоже dual-write (БД+ack) — inbox + ack после commit.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa design">
+        <details>
+          <summary>
+            <div class="n">AX8</div>
+            <div>
+              <div class="q">Статусы документа + probes/миграции + RED</div>
+              <div class="tag">deep</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p>State machine: Draft→…→Signed→Queued→Sent→Delivered→Accepted/Rejected. Transport ≠ business. Optimistic version на переход. После Signed документ immutable — правка = новая version. Timeout = Unknown, не Rejected. Callback сначала raw inbox + unique message id.</p>
+            <p><b>K8s:</b> startup / live (без тяжёлой БД) / ready. Миграции — Job+lock, expand/contract при rolling. <b>RED+</b>: signature errors по class, duration по stage, outbox age, certificate_expiry. Не клади document_id в Prometheus labels.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa tl hr">
+        <details>
+          <summary>
+            <div class="n">AX9</div>
+            <div>
+              <div class="q">Hands-on Tech Lead и наставничество — развёрнуто</div>
+              <div class="tag">soft</div>
+            </div>
+            <div class="src">GPT strong pack</div>
+          </summary>
+          <div class="a">
+            <p>TL берёт задачи с max неопределённостью (первый crypto slice, граница транзакции, сложный incident), потом отдаёт паттерн команде. Решение «готово», когда есть ADR, runbook, метрики и команда может жить без автора. Менторство — gap→цель→задача выше уровня→checkpoint, на ревью объясняешь invariant, а не молча переписываешь.</p>
+            <p class="why"><b>Ловушка:</b> «hands-on» = забрать все сложные задачи себе и оставить команде кнопочный код.</p>
+          </div>
+        </details>
+      </article>
+
+    </section>
+
     <!-- SENIOR BIGTECH -->
     <section data-section="senior">
       <h2>★ Senior C# — Ozon / МТС / общие каверзные <span>8+ лет · подробный разбор</span></h2>
