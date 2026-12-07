@@ -270,10 +270,9 @@
     <header>
       <h1>Воркбук: собеседование Senior / Tech Lead .NET</h1>
       <p class="sub">
-        Ozon и Альфа: <b>техническое peer-review, hard follow-up и чек-листы</b> — кнопка «Peer-review .NET».
-        Лаборатория Касперского: <b>Developer C# · Expert Systems Infrastructure</b>
-        (<a href="https://careers.kaspersky.ru/vacancy/26138" style="color:var(--accent)">vacancy/26138</a>).
-        Ниже — блок под эту роль и общий банк (ShadowHint, Hacker.pdf, Xakep).
+        Сейчас цель — <b>Ozon</b>. Жми фильтр <b>«★ С чего начать»</b> и читай карточки по порядку.
+        Коды вроде <code>A16</code>, <code>D3</code>, <code>OX12</code> — это просто номера других карточек в файле, <b>не отдельный учебник</b>.
+        Большая таблица «Peer-review» — журнал правок текста воркбука (для правок HTML), к подготовке её открывать не нужно.
       </p>
       <div class="meta">
         <span class="chip"><b>Стек вакансии</b> C# · MSSQL · Git · data pipelines</span>
@@ -290,8 +289,10 @@
     <div class="toolbar">
       <input id="search" type="search" aria-label="Поиск по вопросам и ответам" placeholder="Поиск по вопросам и ответам…">
       <div class="filters" id="filters">
+        <button class="active" data-filter="start">★ С чего начать</button>
+        <button data-filter="fail">★ Мои дыры (прошлый Ozon)</button>
         <button data-filter="all">Все</button>
-        <button data-filter="v26138">★ Под 26138</button>
+        <button data-filter="v26138">Под 26138</button>
         <button data-filter="csharp">C# / .NET</button>
         <button data-filter="sql">MSSQL</button>
         <button data-filter="queue">Kafka / Rabbit</button>
@@ -309,7 +310,7 @@
         <button data-filter="ml">Data/ML</button>
         <button data-filter="senior">Senior C#</button>
         <button data-filter="ozon">Ozon</button>
-        <button class="active" data-filter="ozonhr">★ Ozon скрининг</button>
+        <button data-filter="ozonhr">★ Ozon скрининг</button>
         <button data-filter="mts">МТС</button>
         <button data-filter="expr">Expression Trees</button>
         <button data-filter="pg">PostgreSQL</button>
@@ -327,17 +328,89 @@
       </div>
     </div>
 
+
+    <section data-section="start" id="start-here">
+      <h2>★ С чего начать (Ozon) <span>простая карта · без служебных таблиц</span></h2>
+
+      <article class="card" data-tags="start ozon ozonhr fail senior" id="howto">
+        <details open>
+          <summary>
+            <div class="n">!</div>
+            <div>
+              <div class="q">Как читать воркбук за 1 минуту</div>
+              <div class="tag">инструкция</div>
+            </div>
+            <div class="src">для тебя</div>
+          </summary>
+          <div class="a">
+            <p><b>Одна карточка = один вопрос.</b> Слева номер вроде OF1 / OX15 / P4 — это просто ярлык. Открой карточку (клик по заголовку) → читай блок с зелёной рамкой «Устный скрипт» / «Ядро» → говори вслух 45–60 сек.</p>
+            <h4>Что смотреть именно тебе сейчас</h4>
+            <ol>
+              <li><b>Сначала дыры прошлого собеса</b> — фильтр <b>«★ Мои дыры»</b> или ссылки ниже. Это ровно 5 пунктов из письма Ozon.</li>
+              <li><b>Потом официальный чеклист</b> — карточки OF6–OF10 и OPREP (структуры, потоки, дизайн, SQL/Kafka).</li>
+              <li><b>Потом практика</b> — фильтр <b>Ozon live-coding</b> (OL1–OL9).</li>
+              <li><b>Теория БД/сеть</b> — фильтр <b>Ozon теория deep</b> (PGX, VACUUM, окна, highload).</li>
+            </ol>
+            <h4>Чего НЕ смотреть (пока)</h4>
+            <ul>
+              <li><b>Peer-review таблица (PR)</b> — служебный журнал правок HTML, не учебник.</li>
+              <li><b>Альфа / CryptoPro / A16 / CMS</b> — это другой трек (банк), не твой прошлый fail по стеку/DI.</li>
+              <li><b>D3, ShadowHint, Kaspersky 26138</b> — другие компании/разделы.</li>
+            </ul>
+            <h4>Что значат буквы (словарь)</h4>
+            <ul>
+              <li><b>OF</b> — «Ozon Fail»: то, что не приняли / чеклист подготовки.</li>
+              <li><b>OL</b> — live-coding задачки со ссылками на LeetCode.</li>
+              <li><b>PGX / PGV / SQLX</b> — Postgres изоляции / vacuum / SQL.</li>
+              <li><b>OX / OS / OD</b> — длинные ответы Ozon (скрининг / deep).</li>
+              <li><b>A / AD / AX / APR</b> — Альфа (крипто, банк). Сейчас можно не трогать.</li>
+              <li><b>P1–P6</b> — платформа: индексы Postgres, Kafka.</li>
+              <li><b>S… / T… / D…</b> — Senior / старые блоки / Xakep — общий банк.</li>
+            </ul>
+            <p><b>Поиск:</b> сверху строка поиска — набери «стек», «Dispose», «DI», «куч».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="start fail ozon ozonhr csharp senior theory" id="my-holes">
+        <details open>
+          <summary>
+            <div class="n">1→5</div>
+            <div>
+              <div class="q">Твои 5 дыр с прошлого Ozon — жми и учи</div>
+              <div class="tag">обязательно</div>
+            </div>
+            <div class="src">письмо feedback</div>
+          </summary>
+          <div class="a">
+            <p>Это <b>не</b> список A16/D3. Это ровно формулировки из их письма:</p>
+            <ol>
+              <li><a href="#ofail1"><b>OF1. Стек и куча</b></a> — «ответ был не совсем верный»</li>
+              <li><a href="#ofail2"><b>OF2. Когда struct, а не class</b></a> — «не совсем полный»</li>
+              <li><a href="#ofail3"><b>OF3. IDisposable / Dispose</b></a> — «не совсем верный»</li>
+              <li><a href="#ofail4"><b>OF4. Сколько стеков и управляемых куч</b></a> — «не удалось ответить»</li>
+              <li><a href="#ofail5"><b>OF5. Время жизни в DI</b></a> — «не совсем полный»</li>
+            </ol>
+            <p>Открой каждую → прочитай «Ядро / Пример / Caveat» → закрой экран → скажи ответ вслух без подсказки.</p>
+            <p>Дальше по желанию: <a href="#ofail6">OF6</a> структуры+Big O · <a href="#ofail7">OF7</a> потоки · <a href="#oprep">OPREP</a> карта всего чеклиста Ozon.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
     <section data-section="review" id="peer-review">
       <h2>Технический peer-review · Senior / TL .NET <span>таблица правок · 10 follow-up · 8 ловушек · устные скрипты · 2 чек-листа</span></h2>
       <article class="card review-table-card" data-tags="review senior tl">
-        <details open>
+        <details>
           <summary>
             <div class="n">PR</div>
-            <div><div class="q">Таблица технических замечаний и точных замен</div><div class="tag">GC · lock/await · DI · outbox · PostgreSQL · Kafka · K8s · CMS</div></div>
-            <div class="src">peer-review · Ozon / Альфа</div>
+            <div><div class="q">⚠ Не для учёбы: журнал правок воркбука (HTML-замены)</div><div class="tag">служебное · можно пропустить</div></div>
+            <div class="src">peer-review · служебное</div>
           </summary>
           <div class="a">
-            <p><b>Как читать:</b> фрагмент в последней колонке можно копировать в HTML вместо спорного тезиса. <b>high</b> — риск потери данных, повтора операции, отказа или неверной приёмки; <b>med</b> — переобещанная гарантия либо слабая диагностика; <b>low</b> — неточность терминов. <code>OX.12</code> соответствует карточке <code>OX12</code>. В follow-up фрагменты показывают критический участок; <code>:name</code> в SQL обозначает параметр клиента.</p>
+            <p><b>Это не учебные карточки.</b> Таблица нужна была агентам, чтобы править ошибки в тексте воркбука: «где врали → какой HTML вставить». Коды <code>A16</code>/<code>OX.10</code>/<code>D3</code> — ссылки на <b>другие</b> карточки в файле (Альфа / Ozon deep / Xakep), не отдельный курс.</p>
+            <p><b>Тебе для подготовки:</b> закрой эту таблицу и иди в фильтр <b>«★ С чего начать»</b> или <b>«★ Мои дыры»</b>.</p>
+            <p>high/med/low — насколько опасна была старая формулировка в воркбуке. Последняя колонка — готовый кусок HTML для правки файла.</p>
             <div class="review-table-wrap" role="region" aria-label="Замечания и готовые HTML-фрагменты" tabindex="0">
               <table class="review-table">
                 <caption>Section / ID → проблема → риск → точная HTML-замена</caption>
@@ -4997,7 +5070,7 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
     <section data-section="ozon-fail" id="ozon-fail">
       <h2>Ozon · пробелы прошлого собеса <span>стек/куча · struct · Dispose · heaps/stacks · DI</span></h2>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory live" id="ofail0">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory live fail start" id="ofail0">
         <details open>
           <summary>
             <div class="n">OF0</div>
@@ -5020,7 +5093,7 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory" id="ofail1">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail1">
         <details>
           <summary>
             <div class="n">OF1</div>
@@ -5050,7 +5123,7 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory" id="ofail2">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail2">
         <details>
           <summary>
             <div class="n">OF2</div>
@@ -5083,7 +5156,7 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory" id="ofail3">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail3">
         <details>
           <summary>
             <div class="n">OF3</div>
@@ -5119,7 +5192,7 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory" id="ofail4">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail4">
         <details>
           <summary>
             <div class="n">OF4</div>
@@ -5152,7 +5225,7 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory" id="ofail5">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory fail start" id="ofail5">
         <details>
           <summary>
             <div class="n">OF5</div>
@@ -5191,7 +5264,7 @@ var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();</code><
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory sync" id="ofail6">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory sync fail start" id="ofail6">
         <details>
           <summary>
             <div class="n">OF6</div>
@@ -5224,7 +5297,7 @@ var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();</code><
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr csharp senior theory sync" id="ofail7">
+      <article class="card" data-tags="ozon ozonhr csharp senior theory sync fail start" id="ofail7">
         <details>
           <summary>
             <div class="n">OF7</div>
@@ -5269,7 +5342,7 @@ while (Interlocked.CompareExchange(ref _count, n + 1, n) != n);</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr arch design senior theory" id="ofail8">
+      <article class="card" data-tags="ozon ozonhr arch design senior theory fail start" id="ofail8">
         <details>
           <summary>
             <div class="n">OF8</div>
@@ -5306,7 +5379,7 @@ while (Interlocked.CompareExchange(ref _count, n + 1, n) != n);</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr algo algos senior theory" id="ofail9">
+      <article class="card" data-tags="ozon ozonhr algo algos senior theory fail start" id="ofail9">
         <details>
           <summary>
             <div class="n">OF9</div>
@@ -5331,7 +5404,7 @@ while (Interlocked.CompareExchange(ref _count, n + 1, n) != n);</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr pg kafka senior theory" id="ofail10">
+      <article class="card" data-tags="ozon ozonhr pg kafka senior theory fail start" id="ofail10">
         <details>
           <summary>
             <div class="n">OF10</div>
@@ -5359,7 +5432,7 @@ while (Interlocked.CompareExchange(ref _count, n + 1, n) != n);</code></pre>
         </details>
       </article>
 
-      <article class="card" data-tags="ozon ozonhr senior theory" id="oprep">
+      <article class="card" data-tags="ozon ozonhr senior theory fail start" id="oprep">
         <details open>
           <summary>
             <div class="n">OPREP</div>
@@ -8578,7 +8651,7 @@ end: push eax      ; сейчас 0x44A</pre>
     const search = document.getElementById('search');
     const filters = document.getElementById('filters');
     const linkedReview = document.getElementById(location.hash.slice(1))?.closest('section[data-section^="review"]');
-    let active = linkedReview ? 'review' : 'ozonhr';
+    let active = linkedReview ? 'review' : (location.hash.startsWith('ofail') || location.hash === 'ozon-fail' ? 'fail' : 'start');
 
     function updateFilterButtons() {
       filters.querySelectorAll('button[data-filter]').forEach(button => {
