@@ -270,7 +270,7 @@
     <header>
       <h1>Воркбук: собеседование Senior / Tech Lead .NET</h1>
       <p class="sub">
-        Сейчас цель — <b>Ozon</b>. Жми фильтр <b>«★ С чего начать»</b> и читай карточки по порядку.
+        Сейчас две цели: <b>Ozon</b> и <b>Касперский 14.12 15:00 МСК</b> (фильтр «★ Касперский 14.12»). Жми фильтр <b>«★ С чего начать»</b> и читай карточки по порядку.
         Коды вроде <code>A16</code>, <code>D3</code>, <code>OX12</code> — это просто номера других карточек в файле, <b>не отдельный учебник</b>.
         Большая таблица «Peer-review» — журнал правок текста воркбука (для правок HTML), к подготовке её открывать не нужно.
       </p>
@@ -291,6 +291,7 @@
       <div class="filters" id="filters">
         <button class="active" data-filter="start">★ С чего начать</button>
         <button data-filter="fail">★ Мои дыры (прошлый Ozon)</button>
+        <button data-filter="kasp">★ Касперский 14.12</button>
         <button data-filter="all">Все</button>
         <button data-filter="v26138">Под 26138</button>
         <button data-filter="csharp">C# / .NET</button>
@@ -355,7 +356,8 @@
             <ul>
               <li><b>Peer-review таблица (PR)</b> — служебный журнал правок HTML, не учебник.</li>
               <li><b>Альфа / CryptoPro / A16 / CMS</b> — это другой трек (банк), не твой прошлый fail по стеку/DI.</li>
-              <li><b>D3, ShadowHint, Kaspersky 26138</b> — другие компании/разделы.</li>
+              <li><b>D3 / ShadowHint</b> — другие разделы, не приоритет.</li>
+              <li><b>Касперский 14.12</b> — отдельный фильтр <b>«★ Касперский 14.12»</b> (KS0–KS6), не путать с Ozon OF*.</li>
             </ul>
             <h4>Что значат буквы (словарь)</h4>
             <ul>
@@ -393,6 +395,253 @@
             </ol>
             <p>Открой каждую → прочитай «Ядро / Пример / Caveat» → закрой экран → скажи ответ вслух без подсказки.</p>
             <p>Дальше по желанию: <a href="#ofail6">OF6</a> структуры+Big O · <a href="#ofail7">OF7</a> потоки · <a href="#oprep">OPREP</a> карта всего чеклиста Ozon.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+
+    <section data-section="kasp" id="kaspersky-1412">
+      <h2>★ Касперский · 14.12 · 15:00 МСК <span>1,5–2 ч онлайн · их чеклист</span></h2>
+
+      <article class="card" data-tags="kasp v26138 start senior" id="ks0">
+        <details open>
+          <summary>
+            <div class="n">KS0</div>
+            <div>
+              <div class="q">Их письмо → что учить и куда кликать</div>
+              <div class="tag">план до 14.12</div>
+            </div>
+            <div class="src">письмо HR · vacancy 26138</div>
+          </summary>
+          <div class="a">
+            <p><b>Когда:</b> понедельник 14.12, 15:00 МСК, онлайн, 1,5–2 часа.</p>
+            <p><b>Роль:</b> Developer C# · Expert Systems Infrastructure — pipelines данных / tooling для аналитиков уязвимостей, не malware-RE.</p>
+            <ol>
+              <li>Алгоритмы/структуры (база, «в работе алгоритмов не будет») → <a href="#ks1">KS1</a></li>
+              <li>Async под капотом / рассахаривание → <a href="#ks2">KS2</a></li>
+              <li>Многопоточность на уровне ОС + задачи → <a href="#ks3">KS3</a></li>
+              <li>Реляционные / NoSQL + «как устроена БД» → <a href="#ks4">KS4</a></li>
+              <li>CI/CD, тесты, распределённые системы → <a href="#ks5">KS5</a></li>
+            </ol>
+            <h4>План на неделю (сегодня ~7.12)</h4>
+            <ul>
+              <li><b>Пн–Вт:</b> KS2 + KS3 (async + OS threads) — ядро секции.</li>
+              <li><b>Ср:</b> KS1 — очереди/стеки/деревья/графы + 4 LC easy/medium.</li>
+              <li><b>Чт:</b> KS4 — SQL vs документо/KV + страницы/WAL/MVCC на пальцах.</li>
+              <li><b>Пт:</b> KS5 + блок v26138 (C#, SQL, очереди под вакансию).</li>
+              <li><b>Сб–вс:</b> мок 90 мин: 20′ теория async/threads, 30′ coding, 20′ БД, 20′ distributed/CI.</li>
+            </ul>
+            <p>Плюс фильтр <b>Под 26138</b> — прикладные карточки под вакансию. Ozon OF* можно не мешать в эти дни.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="kasp v26138 algo algos senior" id="ks1">
+        <details>
+          <summary>
+            <div class="n">KS1</div>
+            <div>
+              <div class="q">Очереди, стеки, деревья, графы — база без олимпиад</div>
+              <div class="tag">algorithms</div>
+            </div>
+            <div class="src">их п.1</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> уметь за 30 сек сказать устройство, операции, сложность и один кейс из жизни (парсер, BFS обхода, undo).</p>
+            </div>
+<pre><code>Структура     Операции              Сложность        Пример
+Stack LIFO    Push/Pop              O(1)             undo, скобки, DFS явный стек
+Queue FIFO    Enqueue/Dequeue       O(1)             очереди задач, BFS
+Deque         оба конца             O(1)             sliding window
+Tree / BST    search insert         O(log n) avg     индексы, SortedSet
+Heap          insert / extract-min  O(log n)         priority queue, top-K
+Graph         BFS/DFS               O(V+E)           зависимости, заражения
+Hash          get/set               O(1) avg         Dictionary, dedup</code></pre>
+            <p><b>Графы устно:</b> BFS — кратчайший путь в невзвешенном; DFS — компоненты/циклы; список смежности vs матрица.</p>
+            <p><b>Практика (Easy/Medium):</b>
+              <a href="https://leetcode.com/problems/valid-parentheses/" target="_blank" rel="noopener">20 скобки</a> ·
+              <a href="https://leetcode.com/problems/implement-queue-using-stacks/" target="_blank" rel="noopener">232 queue←stacks</a> ·
+              <a href="https://leetcode.com/problems/binary-tree-level-order-traversal/" target="_blank" rel="noopener">102 BFS</a> ·
+              <a href="https://leetcode.com/problems/number-of-islands/" target="_blank" rel="noopener">200 islands</a> ·
+              <a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">347 top-K</a>
+            </p>
+            <p><b>Caveat:</b> они сами пишут — алгоритмов в работе не будет; ждут «базу эксперта», не Contests Hard.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="kasp v26138 csharp senior sync" id="ks2">
+        <details>
+          <summary>
+            <div class="n">KS2</div>
+            <div>
+              <div class="q">Async под капотом: во что рассахаривается код</div>
+              <div class="tag">async · state machine</div>
+            </div>
+            <div class="src">их п.2</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Готовый ответ:</b> «Компилятор делает state machine (IAsyncStateMachine). До await — синхронно на текущем потоке. На await незавершённого Task метод возвращает неполный Task вызывающему; поток свободен. Когда IO/продолжение готово — continuation через thread pool (или captured context). async не равен новому потоку.»</p>
+              <p><b>Ассоциация:</b> не «новый работник», а «закладка в книге + свободный читальный зал»: дошли до IO — отдали поток, потом продолжили с закладки.</p>
+            </div>
+<pre><code>// то, что ты пишешь
+async Task&lt;int&gt; LoadAsync() {
+    var raw = await File.ReadAllTextAsync("a.txt"); // 1
+    return raw.Length;                               // 2
+}
+
+// смысл рассахаривания (упрощённо):
+struct StateMachine : IAsyncStateMachine {
+    int _state; TaskAwaiter&lt;string&gt; _awaiter; ...
+    void MoveNext() {
+        if (_state == 0) {
+            _awaiter = File.ReadAllTextAsync(...).GetAwaiter();
+            if (!_awaiter.IsCompleted) {
+                _state = 1;
+                // подписаться: когда готово → снова MoveNext
+                // вернуть управление вызывающему (Task ещё не завершён)
+                return;
+            }
+        }
+        // state==1 или already completed:
+        var raw = _awaiter.GetResult();
+        SetResult(raw.Length);
+    }
+}</code></pre>
+            <ul>
+              <li><b>Hot path sync complete:</b> если awaiter уже completed — state machine не паркуется (почти как sync).</li>
+              <li><b>Exception:</b> попадут в Task; await пробросит; fire-and-forget без Observe — потеряешь.</li>
+              <li><b>SynchronizationContext:</b> в UI может вернуться на UI-поток; в ASP.NET Core обычно нет тяжёлого контекста.</li>
+              <li><b>ValueTask:</b> когда часто уже готово / pooling; не await дважды один ValueTask.</li>
+              <li><b>Плохо:</b> <code>.Result</code> / <code>.Wait()</code> — sync-over-async, риск deadlock/starvation.</li>
+            </ul>
+            <p>Связанные: OF7, NETX1, карточки async в 26138. Посмотреть IL/sharplab.io на своём методе — плюс на собесе.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="kasp v26138 csharp senior sync" id="ks3">
+        <details>
+          <summary>
+            <div class="n">KS3</div>
+            <div>
+              <div class="q">Многопоточность: ОС + типичные задачи</div>
+              <div class="tag">OS · threads</div>
+            </div>
+            <div class="src">их п.3</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро ОС:</b> процесс = адресное пространство + ресурсы. Поток = единица планирования CPU внутри процесса (свой стек/регистры, общая куча). Планировщик ОС даёт кванты; context switch дорог. Полезный параллелизм ≤ числу ядер для CPU-bound; для IO — много ждущих потоков/async выгоднее.</p>
+              <p><b>.NET:</b> Thread pool — пул рабочих потоков; Task/async ставят работу туда. Лишний <code>new Thread</code> почти никогда. Starvation: все потоки в sync-wait / тяжёлом sync, очередь задач растёт.</p>
+            </div>
+<pre><code>CPU-bound: Parallel.For / Task.Run + степень = Environment.ProcessorCount
+IO-bound:  async/await, не плодить потоки
+
+Гонка:          Interlocked / lock / concurrent collections
+Сигнал:         ManualResetEventSlim, Channel, TaskCompletionSource
+Лимит:          SemaphoreSlim(N)
+Запрещено:      await внутри lock; общий DbContext в parallel</code></pre>
+            <h4>Задачи «решить несколько» (минимум)</h4>
+            <ol>
+              <li>Потокобезопасный счётчик → <code>Interlocked.Increment</code>.</li>
+              <li>Ограничить 5 параллельных HTTP → <code>SemaphoreSlim(5)</code>.</li>
+              <li>Producer/consumer → <code>Channel&lt;T&gt;</code> или BlockingCollection.</li>
+              <li>Single-flight обновления кэша → см. OPR6 / OL7 (Lazy/Task в ConcurrentDictionary).</li>
+            </ol>
+            <p><b>LC/идеи:</b>
+              <a href="https://leetcode.com/problems/print-in-order/" target="_blank" rel="noopener">1114 Print in Order</a> ·
+              <a href="https://leetcode.com/problems/fizz-buzz-multithreaded/" target="_blank" rel="noopener">1195 FizzBuzz MT</a> ·
+              свой мини-worker pool на Channel.
+            </p>
+            <p>Доки: <a href="https://learn.microsoft.com/dotnet/standard/threading/" target="_blank" rel="noopener">Threading</a>. OF7 — memory model / Volatile.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="kasp v26138 pg sql senior" id="ks4">
+        <details>
+          <summary>
+            <div class="n">KS4</div>
+            <div>
+              <div class="q">Реляционные и NoSQL + как БД устроена изнутри</div>
+              <div class="tag">databases</div>
+            </div>
+            <div class="src">их п.4 · у вас MSSQL в вакансии</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Реляционные (PG/MSSQL):</b> таблицы, SQL, ACID, индексы B-tree, JOIN, нормализация. Сильны в связях и транзакциях.</p>
+              <p><b>Документ (Mongo):</b> JSON-документы, гибкая схема, горизонтальный scale; слабее в сложных JOIN/транзакциях между коллекциями.</p>
+              <p><b>KV (Redis):</b> память, TTL, кэш/сессии/локи; не source of truth для сложного домена.</p>
+              <p><b>Колоночные (ClickHouse):</b> аналитика, сжатие по столбцам, плохи для частых точечных OLTP update.</p>
+            </div>
+<pre><code>Изнутри «любая» классическая OLTP СУБД (на пальцах):
+
+  SQL → parser/planner/optimizer → executor
+  Буферный пул / shared buffers — кэш страниц на диске
+  Страница (~8KB) → строки/tuple
+  Индекс B-tree → указатель на heap/page
+  WAL / transaction log — сначала журнал, потом данные (durability, crash recovery)
+  MVCC или locks — конкурентные читатели/писатели
+  Checkpoint — сброс грязных страниц
+
+MSSQL: pages/extents, buffer pool, transaction log.
+PostgreSQL: pages, WAL, MVCC+VACUUM (см. PGV*).</code></pre>
+            <p><b>Для 26138:</b> MSSQL + индексы + N+1 + параметризация; очереди Kafka/Rabbit для пайплайнов. См. карточки v26138 SQL и P1–P4.</p>
+            <p><b>Caveat:</b> «NoSQL быстрее реляционной» — без нагрузки/паттерна доступа пустой звук.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="kasp v26138 arch senior process" id="ks5">
+        <details>
+          <summary>
+            <div class="n">KS5</div>
+            <div>
+              <div class="q">CI/CD, тестирование, проблемы распределённых систем</div>
+              <div class="tag">engineering</div>
+            </div>
+            <div class="src">их п.5</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>CI:</b> на каждый PR — build, unit/integration, линтеры, артефакт. <b>CD:</b> доставка в среду (с approvals); blue/green или canary; миграции БД отдельно и обратимо.</p>
+              <p><b>Тесты:</b> unit (быстрые, изоляция), integration (БД/очередь), contract, e2e точечно. Пирамида, не перевёрнутая «всё e2e».</p>
+              <p><b>Распределённые:</b> сеть лжёт — timeout, retry с jitter, idempotency; partial failure; нет глобальных часов; dual write → outbox; eventual consistency; наблюдаемость (logs/metrics/traces).</p>
+            </div>
+<pre><code>Типовые боли распределёнки → ответ:
+  Дубли сообщений     → inbox / идемпотентный handler
+  Потеря события      → outbox + relay
+  Каскадный отказ     → timeout, bulkhead, circuit breaker
+  Несовместимый API   → versioning, expand/contract
+  «Где тормозит»      → trace id сквозь сервисы
+  Миграции            → expand → migrate → contract</code></pre>
+            <p>У нас уже: outbox/Kafka карточки, Linux+CI в 26138, SDX1. На собесе свяжи с доменом: пайплайн CVE → нормализация → MSSQL → очередь аналитику.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="kasp v26138 senior hr" id="ks6">
+        <details>
+          <summary>
+            <div class="n">KS6</div>
+            <div>
+              <div class="q">День собеса: порядок и что не делать</div>
+              <div class="tag">day-of</div>
+            </div>
+            <div class="src">14.12</div>
+          </summary>
+          <div class="a">
+            <ul>
+              <li>За 2 часа: KS2/KS3 вслух + одна LC на стек/BFS + схема «пайплайн уязвимостей».</li>
+              <li>Не уходи в RE/эксплойты — роль про tooling и данные.</li>
+              <li>Если coding — думай вслух, edge cases, сложность.</li>
+              <li>Честно: «в проде async через EF/HttpClient; state machine понимаю так…».</li>
+            </ul>
           </div>
         </details>
       </article>
