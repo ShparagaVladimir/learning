@@ -5039,6 +5039,13 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
               <p><b>Caveat:</b> reference-объект — в куче; сама переменная-ссылка может быть на стеке. <code>ref struct</code>/<code>Span</code> в кучу нельзя. JIT иногда кладёт маленький class на стек, если доказал отсутствие escape.</p>
             </div>
             <p class="why">Фраза, которую ждут: «Не тип определяет стек/кучу, а storage location и достижимость».</p>
+            <h4>Ещё детали, если копают</h4>
+            <ul>
+              <li><b>Корни GC:</b> стеки потоков, static, регистры CPU, GC handles (в т.ч. pinned).</li>
+              <li><b>Native heap</b> отдельно: loader, JIT, native alloc — не путать с managed heap.</li>
+              <li><b>Large object (≥85 000 байт)</b> → LOH; редкий compact; POH — для долгоживущих pinned.</li>
+              <li>Локальный <code>int[]</code> маленький может уйти в кучу (массив — reference type), даже если переменная на стеке хранит только ссылку.</li>
+            </ul>
           </div>
         </details>
       </article>
@@ -5134,6 +5141,13 @@ ORDER BY created_at DESC LIMIT 50;</code></pre>
               <p><b>Caveat:</b> «одна куча на процесс» — верно только для workstation. На вопрос «сколько куч» сначала спроси/скажи режим GC. Плюс есть нативные аллокации вне managed heap (native, GC bookkeeping).</p>
             </div>
             <p class="why">Короткий ответ на собесе: «Стеков = число потоков. Куч GC: 1 при workstation; при server — примерно по CPU, настраивается HeapCount. Внутри — поколения, LOH, POH».</p>
+            <h4>Как проверить/уточнить на практике</h4>
+            <ul>
+              <li>ASP.NET Core на Linux/K8s обычно <b>Server GC</b> (если не выключили).</li>
+              <li>Конфиг: <code>DOTNET_GCHeapCount</code>, <code>System.GC.HeapCount</code>, affinitize.</li>
+              <li>Thread pool threads, finalizer thread, GC threads — у <b>каждого</b> свой стек; поэтому «стеков много», даже в «простом» сервисе.</li>
+              <li>Не путать: «куча процесса» в OS (RSS/Working Set) ≠ число GC heaps.</li>
+            </ul>
           </div>
         </details>
       </article>
@@ -5167,6 +5181,219 @@ services.AddSingleton&lt;IConnectionMultiplexer&gt;(_ =&gt; ConnectionMultiplexe
 await using var scope = provider.CreateAsyncScope();
 var db = scope.ServiceProvider.GetRequiredService&lt;AppDbContext&gt;();</code></pre>
             <p><b>Что договорить, чтобы ответ был «полным»:</b> кто делает Dispose (scope при освобождении), вложенные scope, <code>IDbContextFactory</code> для параллелизма, почему нельзя один Scoped DbContext в <code>Task.WhenAll</code>.</p>
+            <h4>Ещё глубже (часто добивают)</h4>
+            <ul>
+              <li><b>Кто владеет:</b> контейнер dispose’ит disposable, которые <b>сам создал</b>, при освобождении scope/root. Экземпляр, отданный фабрикой «снаружи», может быть на твоей ответственности.</li>
+              <li><b>Open generic / keyed services</b> (.NET 8+) — уточни версию, если спросят.</li>
+              <li><b>Тест:</b> «Singleton сервис просит Scoped DbContext» → либо factory/scope внутри метода, либо redesign; не «просто AddScoped на сервис».</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr csharp senior theory sync" id="ofail6">
+        <details>
+          <summary>
+            <div class="n">OF6</div>
+            <div>
+              <div class="q">Структуры данных .NET: сложность + concurrent</div>
+              <div class="tag">collections · Big O</div>
+            </div>
+            <div class="src">офиц. подготовка Ozon · .NET/C#</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> на скрининге ждут не «List есть», а <b>amortized/worst</b> и поведение при росте, плюс потокобезопасные аналоги.</p>
+            </div>
+            <table class="review-table">
+              <thead><tr><th>Тип</th><th>Доступ</th><th>Add/Insert</th><th>Поиск</th><th>Заметка</th></tr></thead>
+              <tbody>
+                <tr><td><code>List&lt;T&gt;</code></td><td>O(1) по индексу</td><td>Add amortized O(1), Insert O(n)</td><td>Contains O(n)</td><td>рост ×2, копирует буфер</td></tr>
+                <tr><td><code>Dictionary</code>/<code>HashSet</code></td><td>—</td><td>amortized O(1)</td><td>O(1) avg / O(n) worst</td><td>нужны Equals/GetHashCode; не thread-safe</td></tr>
+                <tr><td><code>SortedDictionary</code> / <code>SortedSet</code></td><td>—</td><td>O(log n)</td><td>O(log n)</td><td>дерево</td></tr>
+                <tr><td><code>Queue</code>/<code>Stack</code></td><td>конец</td><td>O(1) amortized</td><td>—</td><td></td></tr>
+                <tr><td><code>LinkedList</code></td><td>O(n) к середине</td><td>O(1) если есть node</td><td>O(n)</td><td>редко нужен; LRU — да</td></tr>
+                <tr><td><code>ConcurrentDictionary</code></td><td>—</td><td>O(1) avg</td><td>O(1) avg</td><td>lock-free/fine-grained; GetOrAdd ≠ 1× factory</td></tr>
+                <tr><td><code>ConcurrentQueue</code></td><td>—</td><td>O(1)</td><td>—</td><td>нет sync wait → Channel</td></tr>
+                <tr><td><code>ConcurrentBag</code></td><td>—</td><td>O(1)</td><td>—</td><td>TryTake/TryAdd</td></tr>
+              </tbody>
+            </table>
+            <p><b>Плюс:</b> <code>Immutable*</code> — потокобезопасны за счёт копий при записи; <code>Channel&lt;T&gt;</code> — async-очередь с backpressure (см. S8). Array — непрерывная память, лучше locality, чем LinkedList.</p>
+            <p><b>Caveat:</b> <code>List</code> не thread-safe; «залочу весь Dictionary» vs ConcurrentDictionary — разный contention. Enumerate ConcurrentDictionary — не snapshot всей таблицы атомарно.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr csharp senior theory sync" id="ofail7">
+        <details>
+          <summary>
+            <div class="n">OF7</div>
+            <div>
+              <div class="q">Синхронизация, модель памяти, lock-free</div>
+              <div class="tag">threading · memory model</div>
+            </div>
+            <div class="src">docs.microsoft threading/async · Ozon checklist</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> на современных CPU переупорядочивание + кэши ядер. Без барьеров «записал флаг = данные готовы» может увидеть другой поток иначе. В .NET безопасные публикации: <code>lock</code>, <code>Interlocked</code>, <code>Volatile.Read/Write</code>, <code>volatile</code> (ограниченно), завершение Task, static ctor.</p>
+            </div>
+            <h4>Примитивы (что сказать)</h4>
+            <ul>
+              <li><b><code>lock</code> / Monitor</b> — взаимное исключение в процессе; не держать через await (CS1996).</li>
+              <li><b><code>SemaphoreSlim</code></b> — лимит параллелизма / async gate; Release только после успешного Wait.</li>
+              <li><b><code>Mutex</code></b> — между процессами; тяжелее.</li>
+              <li><b><code>Interlocked</code></b> — Increment/CompareExchange; основа lock-free счётчиков и CAS-циклов.</li>
+              <li><b><code>ReaderWriterLockSlim</code></b> — много читателей; легко ошибиться с reentrancy.</li>
+              <li><b>Manual/AutoResetEvent, CountdownEvent</b> — сигналы между потоками.</li>
+            </ul>
+            <h4>Типичные проблемы async</h4>
+            <ul>
+              <li>sync-over-async (<code>.Result</code>) → deadlock/starvation</li>
+              <li>fire-and-forget без наблюдения исключений</li>
+              <li>общий DbContext / не thread-safe объект в parallel</li>
+              <li>forgotten ConfigureAwait в библиотеках (в ASP.NET Core обычно не критично)</li>
+            </ul>
+<pre><code>// lock-free публикация ссылки
+var next = Build();
+Volatile.Write(ref _config, next); // читатель: Volatile.Read(ref _config)
+
+int n;
+do { n = _count; }
+while (Interlocked.CompareExchange(ref _count, n + 1, n) != n);</code></pre>
+            <p><b>Ресурсы:</b>
+              <a href="https://learn.microsoft.com/dotnet/standard/threading/" target="_blank" rel="noopener">Threading</a> ·
+              <a href="https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/" target="_blank" rel="noopener">Async</a> · Рихтер «CLR via C#» (главы про память/синхронизацию).
+            </p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr arch design senior theory" id="ofail8">
+        <details>
+          <summary>
+            <div class="n">OF8</div>
+            <div>
+              <div class="q">System design по чеклисту Ozon: что говорить на доске</div>
+              <div class="tag">architecture</div>
+            </div>
+            <div class="src">офиц. подготовка · Architecture</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> задача общая → <b>ты ведёшь диалог</b>. Сначала требования, потом картинка, потом один компонент вглубь, потом отказы и эксплуатация.</p>
+            </div>
+            <h4>Скрипт 10 шагов</h4>
+            <ol>
+              <li><b>Уточни:</b> RPS/QPS (сек vs мин!), read/write ratio, latency SLA, данные на сколько месяцев, консистентность, гео.</li>
+              <li><b>Функционал:</b> user stories / команды / запросы.</li>
+              <li><b>Нефункц.:</b> availability %, идемпотентность, security.</li>
+              <li><b>High-level:</b> клиент → LB → API gateway → сервисы → Kafka → storage.</li>
+              <li><b>Один компонент детально:</b> API, схема таблиц, ключи партиций, алгоритм (например top-K / outbox).</li>
+              <li><b>Потоки данных:</b> sync path vs async path; что в Kafka topic.</li>
+              <li><b>Топология:</b> зоны, реплики, шарды; балансировка (L4/L7), sticky sessions или нет.</li>
+              <li><b>Отказы:</b> падение пода, брокера, PG primary; retry/timeout/circuit breaker/bulkhead; DLQ.</li>
+              <li><b>Наблюдаемость:</b> RED/USE, lag consumer, business metrics, трейсы.</li>
+              <li><b>Оценка железа:</b> «на салфетке» CPU/RAM/диск/сеть от RPS × cost per request.</li>
+            </ol>
+            <p>Можешь обсудить <b>SOLID</b>, <b>микросервисы</b> (когда резать / data ownership), <b>DDD</b> (bounded context, не «везде entities»). См. P8–P14, SDX1, OL8.</p>
+            <p><b>Ресурсы:</b>
+              <a href="https://microservices.io/patterns/microservices.html" target="_blank" rel="noopener">microservices.io</a> ·
+              Вернон «DDD самое основное» ·
+              Шапира «Kafka» · карточка <a href="#sdx1">SDX1</a>.
+            </p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr algo algos senior theory" id="ofail9">
+        <details>
+          <summary>
+            <div class="n">OF9</div>
+            <div>
+              <div class="q">Алгоритмы*: сортировки, графы, Big O — минимум</div>
+              <div class="tag">algorithms</div>
+            </div>
+            <div class="src">офиц. подготовка Ozon</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Ядро:</b> уметь назвать класс сложности и когда алгоритм уместен. На практике Ozon чаще medium LC + структуры, но «знать стандартные» — в письме явно.</p>
+            </div>
+            <ul>
+              <li><b>Сортировки:</b> quick avg O(n log n) worst O(n²); merge O(n log n) стабильный; heap O(n log n); counting/radix — спецслучаи.</li>
+              <li><b>Поиск:</b> binary O(log n) на отсортированном.</li>
+              <li><b>Графы:</b> BFS/DFS O(V+E); Дейкстра с heap O((V+E) log V); топосорт для DAG.</li>
+              <li><b>Структуры:</b> hash O(1) avg; дерево O(log n); куча insert/pop O(log n).</li>
+            </ul>
+            <p><b>Практика:</b> <a href="https://leetcode.com/" target="_blank" rel="noopener">LeetCode Easy/Medium</a> + наш <a href="#ozon-live">OL1–OL9</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr pg kafka senior theory" id="ofail10">
+        <details>
+          <summary>
+            <div class="n">OF10</div>
+            <div>
+              <div class="q">БД* и очереди по чеклисту Ozon</div>
+              <div class="tag">PostgreSQL · Kafka</div>
+            </div>
+            <div class="src">«основная БД — PG, брокер — Kafka»</div>
+          </summary>
+          <div class="a">
+            <p>Повторить пачкой (у нас уже deep):</p>
+            <ul>
+              <li>Реляционные vs документ/KV/колоночные — когда что.</li>
+              <li>План запроса / индексы / EXPLAIN → <a href="#sqlx3">SQLX3</a>, <a href="#P1">P1</a>.</li>
+              <li>Транзакции / изоляции → <a href="#pgx1">PGX1–3</a>.</li>
+              <li>VACUUM/WAL → <a href="#pgv1">PGV1–2</a>.</li>
+              <li>Очереди: Kafka vs Rabbit → OX/P5–P6; гарантии, partitions, outbox.</li>
+            </ul>
+            <p><b>Ресурсы из письма:</b>
+              <a href="https://www.postgresql.org/docs/current/" target="_blank" rel="noopener">PostgreSQL docs</a> ·
+              Шениг «PostgreSQL мастерство» ·
+              Шапира «Apache Kafka».
+            </p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="ozon ozonhr senior theory" id="oprep">
+        <details open>
+          <summary>
+            <div class="n">OPREP</div>
+            <div>
+              <div class="q">Официальный чеклист Ozon → куда кликать в воркбуке</div>
+              <div class="tag">карта подготовки</div>
+            </div>
+            <div class="src">письмо «C#. Подготовка к интервью»</div>
+          </summary>
+          <div class="a">
+            <table class="review-table">
+              <thead><tr><th>Они просят</th><th>У нас</th></tr></thead>
+              <tbody>
+                <tr><td>Структуры данных + сложность + concurrent</td><td><a href="#ofail6">OF6</a>, LRU <a href="#ol3">OL3</a></td></tr>
+                <tr><td>Синхронизация, память, lock-free, GC/стек/куча</td><td><a href="#ofail7">OF7</a>, <a href="#ofail1">OF1</a>, <a href="#ofail4">OF4</a>, sync-карточки Senior</td></tr>
+                <tr><td>Async проблемы</td><td>OS9, OPR2, OT3, NETX1</td></tr>
+                <tr><td>Dispose / DI (твой прошлый fail)</td><td><a href="#ofail3">OF3</a>, <a href="#ofail5">OF5</a></td></tr>
+                <tr><td>Struct vs class</td><td><a href="#ofail2">OF2</a>, OX9</td></tr>
+                <tr><td>Архитектура highload + отказы + топология</td><td><a href="#ofail8">OF8</a>, <a href="#sdx1">SDX1</a>, OL8</td></tr>
+                <tr><td>SOLID / микросервисы / DDD</td><td>P8–P14, OF8</td></tr>
+                <tr><td>Алгоритмы Easy/Medium</td><td><a href="#ozon-live">OL*</a>, <a href="#ofail9">OF9</a></td></tr>
+                <tr><td>PostgreSQL + Kafka</td><td><a href="#ofail10">OF10</a>, PGX/PGV/SQLX, P5–P6</td></tr>
+                <tr><td>Теория скрининга каверзы</td><td><a href="#ozon-theory">ozon-theory</a>, OZQ1</td></tr>
+              </tbody>
+            </table>
+            <p><b>Их ссылки:</b>
+              <a href="https://learn.microsoft.com/dotnet/standard/threading/" target="_blank" rel="noopener">Threading</a> ·
+              <a href="https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/" target="_blank" rel="noopener">Async</a> ·
+              <a href="https://microservices.io/patterns/microservices.html" target="_blank" rel="noopener">microservices.io</a> ·
+              <a href="https://www.postgresql.org/docs/current/" target="_blank" rel="noopener">PG docs</a> ·
+              <a href="https://leetcode.com/" target="_blank" rel="noopener">LeetCode</a> ·
+              книги: Рихтер CLR via C#, Вернон DDD, Шапира Kafka, Шениг PostgreSQL.
+            </p>
+            <p><b>План на 3 вечера:</b> (1) OF1–OF5 + OF6–7 вслух; (2) PGX+SQLX+Kafka P5–6; (3) OF8 салфетка + 4× LC medium из OL.</p>
           </div>
         </details>
       </article>
