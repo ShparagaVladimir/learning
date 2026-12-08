@@ -308,6 +308,7 @@
       <div class="filters" id="filters">
         <button class="active" data-filter="start">★ С чего начать</button>
         <button data-filter="fail">★ Мои дыры (прошлый Ozon)</button>
+        <button data-filter="alfadeep">★ Альфа deep (память/GC)</button>
         <button data-filter="kasp">★ Касперский 14.12</button>
         <button data-filter="gloss">Глоссарий (слова)</button>
         <button data-filter="all">Все</button>
@@ -373,7 +374,7 @@
             <h4>Чего НЕ смотреть (пока)</h4>
             <ul>
               <li><b>Peer-review таблица (PR)</b> — служебный журнал правок HTML, не учебник.</li>
-              <li><b>Альфа / CryptoPro / A16 / CMS</b> — это другой трек (банк), не твой прошлый fail по стеку/DI.</li>
+              <li><b>Альфа deep</b> — после собеса: фильтр <b>«★ Альфа deep»</b> (AF-GC, foreach, паттерны, async, PG page). CryptoPro/A16 — отдельный банк-трек.</li>
               <li><b>D3 / ShadowHint</b> — другие разделы, не приоритет.</li>
               <li><b>Касперский 14.12</b> — отдельный фильтр <b>«★ Касперский 14.12»</b> (KS0–KS6), не путать с Ozon OF*.</li>
             </ul>
@@ -417,6 +418,7 @@
             <p>Пачка «открытий» как List=_items: <a href="#ofail-aha"><b>OF-AHA — неочевидные факты CLR/коллекций</b></a> (чем оперировать на follow-up).</p>
             <p>Сложность «на пальцах»: <a href="#ofail-bigo"><b>OF-BIGO — почему sorted/unsorted разный поиск</b></a>.</p>
             <p>Стек подробно: <a href="#ofail-stack"><b>OF-STACK — кадры, overflow, Stack&lt;T&gt;, async</b></a>.</p>
+            <p>После Альфы: <a href="#alfa-deep"><b>AF0 — карта дыр</b></a> (GC/foreach/паттерны/async/PG page/CPU).</p>
             <p>Дальше: <a href="#ofail6">OF6</a> структуры+Big O · <a href="#ofail7">OF7</a> потоки · <a href="#oprep">OPREP</a>.</p>
           </div>
         </details>
@@ -3818,7 +3820,7 @@ public ref struct Parser                       // ref struct: никогда н�
         </details>
       </article>
 
-      <article class="card" data-tags="ozonhr ozon tl senior">
+      <article class="card" data-tags="ozonhr ozon tl senior csharp lang" id="ox10">
         <details>
           <summary>
             <div class="n">OX10</div>
@@ -6589,6 +6591,588 @@ SortedSet                 Contains               O(log n) + порядок</code
     </section>
 
 
+    <section data-section="alfa-deep" id="alfa-deep">
+      <h2>★ Альфа · дыры после собеса <span>память · GC · foreach · async · паттерны · PG page · CPU</span></h2>
+
+      <article class="card" data-tags="alfa alfadeep fail start senior" id="af0">
+        <details open>
+          <summary>
+            <div class="n">AF0</div>
+            <div>
+              <div class="q">Карта дыр с Альфа-Банк: что учить досконально</div>
+              <div class="tag">после собеса</div>
+            </div>
+            <div class="src">разбор интервью</div>
+          </summary>
+          <div class="a">
+            <p>На Альфе крутили <b>подкапотную</b> картину: не «назвать термин», а «куда разворачивается / почему так / что будет если». Ниже — полноценные карточки (не краткий пересказ). Порядок:</p>
+            <ol>
+              <li><a href="#af-foreach"><b>AF-FOREACH</b></a> — во что разворачивается <code>foreach</code>, <code>Current</code>/<code>MoveNext</code>, свой enumerator.</li>
+              <li><a href="#af-ifaces"><b>AF-IFACES</b></a> — <code>IEnumerable</code> vs <code>IEnumerator</code> vs <code>ICollection</code> vs <code>IList</code> vs <code>List</code>/<code>List&lt;T&gt;</code>.</li>
+              <li><a href="#af-gc"><b>AF-GC</b></a> — поколения 0/1/2, LOH, POH, Workstation vs Server, mark/sweep/compact, <code>GC.Collect</code>×3.</li>
+              <li><a href="#af-async"><b>AF-ASYNC</b></a> — state machine, sync-метод в контроллере, куда «разворачивается» async.</li>
+              <li><a href="#af-pat"><b>AF-PAT</b></a> — паттерны с росписью + <b>Middleware = какой паттерн</b>.</li>
+              <li><a href="#af-pgpage"><b>AF-PGPAGE</b></a> — страница 8/16 KB, не влезло → TOAST, как лежат типы.</li>
+              <li><a href="#af-sched"><b>AF-SCHED</b></a> — квант CPU, потоки, context switch под капотом.</li>
+            </ol>
+            <p>Смежное уже было: <a href="#ofail-stack">OF-STACK</a>, <a href="#ofail-list">OF-L</a>, <a href="#ofail-aha">OF-AHA</a>, <a href="#pgx-iso">PGX-ISO</a>, <a href="#ox10">OX10</a> (GC/циклы).</p>
+            <p><b>Фильтр:</b> «★ Альфа deep».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory" id="af-foreach">
+        <details open>
+          <summary>
+            <div class="n">AF-FOREACH</div>
+            <div>
+              <div class="q">foreach под капотом: во что разворачивается, Current/MoveNext</div>
+              <div class="tag">IEnumerable · IEnumerator</div>
+            </div>
+            <div class="src">Альфа · память/CLR</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~60–90 сек:</b> «<code>foreach</code> — синтаксический сахар. Компилятор берёт <code>GetEnumerator()</code>, в цикле вызывает <code>MoveNext()</code>, читает <code>Current</code>, в <code>finally</code> делает <code>Dispose</code>, если enumerator — <code>IDisposable</code>. Для своего класса достаточно паттерна методов (или явных <code>IEnumerable</code>/<code>IEnumerator</code>). У <code>List&lt;T&gt;</code> enumerator — <b>struct</b>, поэтому <code>foreach</code> по конкретному List без аллокации; через интерфейс <code>IEnumerable&lt;T&gt;</code> — часто boxing.»</p>
+            </div>
+
+            <h4>1. Во что разворачивается foreach</h4>
+<pre><code>foreach (var x in collection) {
+    Use(x);
+}
+
+// примерно так (упрощённо):
+{
+    var e = collection.GetEnumerator();
+    try {
+        while (e.MoveNext()) {
+            var x = e.Current;
+            Use(x);
+        }
+    } finally {
+        (e as IDisposable)?.Dispose(); // для struct-enumerator — свои правила
+    }
+}</code></pre>
+            <p>Компилятор ищет <b>паттерн foreach</b>: публичный <code>GetEnumerator()</code>, у результата — <code>MoveNext()</code> → <code>bool</code> и свойство <code>Current</code>. Явная реализация интерфейсов не обязательна, если методы есть (duck typing компилятора).</p>
+
+            <h4>2. Два интерфейса — разные роли</h4>
+            <table class="review-table">
+              <thead><tr><th>Тип</th><th>Роль</th><th>Аналогия</th></tr></thead>
+              <tbody>
+                <tr><td><code>IEnumerable&lt;T&gt;</code></td><td>«мне можно начать обход» → <code>GetEnumerator()</code></td><td>книга</td></tr>
+                <tr><td><code>IEnumerator&lt;T&gt;</code></td><td>«курсор обхода»: <code>MoveNext</code>, <code>Current</code>, <code>Reset</code></td><td>закладка/палец на строке</td></tr>
+              </tbody>
+            </table>
+<pre><code>public interface IEnumerable&lt;out T&gt; : IEnumerable {
+    IEnumerator&lt;T&gt; GetEnumerator();
+}
+public interface IEnumerator&lt;out T&gt; : IDisposable, IEnumerator {
+    T Current { get; }
+    // bool MoveNext();  object IEnumerator.Current;  void Reset();
+}</code></pre>
+            <p><b>Почему раздельно:</b> одна коллекция — много независимых обходов (два <code>foreach</code> параллельно по логике = два enumerator’а).</p>
+
+            <h4>3. Свой класс «как коллекция»</h4>
+<pre><code>sealed class Numbers : IEnumerable&lt;int&gt; {
+    private readonly int[] _data;
+    public Numbers(params int[] data) =&gt; _data = data;
+
+    public Enumerator GetEnumerator() =&gt; new Enumerator(_data); // для foreach — struct ок
+    IEnumerator&lt;int&gt; IEnumerable&lt;int&gt;.GetEnumerator() =&gt; GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() =&gt; GetEnumerator();
+
+    public struct Enumerator : IEnumerator&lt;int&gt; {
+        private readonly int[] _data;
+        private int _i; // -1 до первого MoveNext
+        public Enumerator(int[] data) { _data = data; _i = -1; }
+        public int Current =&gt; _data[_i];
+        object IEnumerator.Current =&gt; Current;
+        public bool MoveNext() =&gt; ++_i &lt; _data.Length;
+        public void Reset() =&gt; _i = -1;
+        public void Dispose() { }
+    }
+}
+
+// foreach (var n in new Numbers(1,2,3)) ...
+// → GetEnumerator(); while(MoveNext()) use Current;</code></pre>
+            <p>Если в <code>Current</code> вернуть «следующий» без <code>MoveNext</code> — контракт сломан. <code>MoveNext</code> = «есть ли следующий / сдвинь курсор»; <code>Current</code> = «дай текущий».</p>
+
+            <h4>4. yield return — компилятор пишет state machine</h4>
+<pre><code>IEnumerable&lt;int&gt; Range(int n) {
+    for (int i = 0; i &lt; n; i++)
+        yield return i; // компилятор → класс-итератор с полями состояния
+}</code></pre>
+            <p>Это <b>отложенное</b> выполнение: до <code>foreach</code>/<code>ToList</code> тело почти не бежит. Похоже духом на async state machine, но для итерации.</p>
+
+            <h4>5. Ловушки с Альфы/прода</h4>
+            <ul>
+              <li><code>foreach</code> по <code>IEnumerable</code>, внутри которого каждый раз новый SQL — N+1.</li>
+              <li>Мутация List во время <code>foreach</code> → <code>InvalidOperationException</code> (<code>_version</code>).</li>
+              <li>Mutable struct как <code>Current</code> — часто копия; «поменял поле в foreach» → потерялось.</li>
+              <li>Интерфейсный путь boxing’ает struct-enumerator.</li>
+            </ul>
+            <p>Дальше интерфейсы коллекций: <a href="#af-ifaces">AF-IFACES</a>. List внутри: <a href="#ofail-list">OF-L</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory" id="af-ifaces">
+        <details open>
+          <summary>
+            <div class="n">AF-IFACES</div>
+            <div>
+              <div class="q">IEnumerable vs IEnumerator vs ICollection vs IList; List vs List&lt;T&gt;</div>
+              <div class="tag">коллекции · контракты</div>
+            </div>
+            <div class="src">Альфа</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~60 сек:</b> «<code>IEnumerable</code> — только обход. <code>IEnumerator</code> — курсор обхода. <code>ICollection</code> — Count, CopyTo, синхронная модификация (Add/Remove/Clear у non-generic / generic). <code>IList</code> — доступ по индексу + Insert. <code>List&lt;T&gt;</code> — конкретный класс-обёртка над <code>T[]</code>. Непутать с неgeneric <code>ArrayList</code>/<code>List</code> в старом смысле: в современном C# говорим <code>List&lt;T&gt;</code>; неgeneric коллекции боксят value types.»</p>
+            </div>
+
+            <h4>Иерархия (упрощённо)</h4>
+<pre><code>IEnumerable&lt;T&gt;          // GetEnumerator — foreach
+    ↑
+ICollection&lt;T&gt;          // Count, Add, Remove, Clear, Contains, CopyTo, IsReadOnly
+    ↑
+IList&lt;T&gt;                // this[int], IndexOf, Insert, RemoveAt
+    ↑
+List&lt;T&gt;                 // + Capacity, Sort, BinarySearch, ConvertAll…
+
+отдельно:
+IReadOnlyList&lt;T&gt; / IReadOnlyCollection&lt;T&gt;
+IQueryable&lt;T&gt; : IEnumerable&lt;T&gt;   // Expression-деревья → SQL (EF), не путать с ICollection</code></pre>
+
+            <h4>Чем отличаются по смыслу</h4>
+            <ul>
+              <li><b>IEnumerable&lt;T&gt;</b> — «последовательность». Может быть ленивой (yield, LINQ). <b>Нет</b> Count в контракте (есть LINQ <code>Count()</code> — иногда полный проход).</li>
+              <li><b>IEnumerator&lt;T&gt;</b> — не коллекция, а <b>состояние обхода</b>.</li>
+              <li><b>ICollection&lt;T&gt;</b> — уже «мешок с Count» и модификацией. Гарантирует знание размера без обязательного полного скана (у нормальных реализаций).</li>
+              <li><b>IList&lt;T&gt;</b> — позиционный доступ O(1) у List/массива; у LinkedList через IList — плохая идея (если вообще).</li>
+              <li><b>List&lt;T&gt;</b> — реализация: объект + <code>T[]</code> + Count/Capacity (см. OF-L).</li>
+            </ul>
+
+            <h4>List vs «просто массив» vs старый ArrayList</h4>
+<pre><code>int[] arr          // фиксированная длина, в куче один объект-массив
+List&lt;int&gt; list     // объект List + отдельный int[] буфер, растёт ×2
+ArrayList old      // object[] внутри → Add(1) = boxing каждого int
+List (VB/обиход)   // в C# почти всегда имеют в виду List&lt;T&gt;</code></pre>
+
+            <h4>Что отдавать из API</h4>
+            <ul>
+              <li>Только обход наружу → <code>IEnumerable&lt;T&gt;</code> / <code>IReadOnlyList&lt;T&gt;</code>.</li>
+              <li>Нужен индекс и Count без копирования → <code>IReadOnlyList&lt;T&gt;</code>.</li>
+              <li>Внутри модуля, нужна мутация и capacity → <code>List&lt;T&gt;</code>.</li>
+              <li>EF-запрос до материализации → <code>IQueryable&lt;T&gt;</code> (не вызывай лишний <code>AsEnumerable</code> раньше времени).</li>
+            </ul>
+<pre><code>// плохо: обещали IEnumerable, внутри уже ToList — контракт «ленивости» лжет
+IEnumerable&lt;User&gt; Get() =&gt; _db.Users.ToList();
+
+// ok: явно материал
+IReadOnlyList&lt;User&gt; Get() =&gt; _db.Users.AsNoTracking().ToList();</code></pre>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory os" id="af-gc">
+        <details open>
+          <summary>
+            <div class="n">AF-GC</div>
+            <div>
+              <div class="q">GC досконально: gen0/1/2, LOH, POH, Server vs Workstation, Collect×3</div>
+              <div class="tag">garbage collector</div>
+            </div>
+            <div class="src">Альфа · память</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~90 сек:</b> «GC в .NET — трассирующий: от корней (стек, статики, handles) помечает достижимое, остальное мусор. Куча делится на SOH с поколениями 0/1/2 и отдельно LOH (~≥85KB), плюс POH для объектов, изначально выделенных как pinned. Новые маленькие объекты → gen0; выжили сборку → gen1; ещё выжили → gen2 (долгоживущие). Ephemeral GC (0/1) частый и дешёвый; gen2/полный — дороже. LOH собирают обычно вместе с gen2, по умолчанию без уплотнения → фрагментация. Workstation GC — чаще одна куча, для UI/клиент; Server GC — несколько куч ≈ по CPU, для ASP.NET. “Старый vs новый”: исторически Desktop/Workstation vs Server, плюс фоновый GC, SOP/POH в современных рантаймах — не “другой язык”, а эволюция CLR.»</p>
+            </div>
+
+            <h4>1. Зачем GC и что он делает по фазам</h4>
+            <ol>
+              <li><b>Mark</b> — от корней пометить живые объекты.</li>
+              <li><b>Sweep</b> — мёртвые отдать аллокатору (дыры).</li>
+              <li><b>Compact</b> (обычно SOH) — сдвинуть живые, обновить ссылки, уменьшить фрагментацию.</li>
+            </ol>
+            <p>Циклы A↔B <b>не</b> спасают от сбора, если нет пути от корня (не reference counting). См. также <a href="#ox10">OX10</a>.</p>
+
+            <h4>2. Поколения — что куда попадает</h4>
+<pre><code>Аллокация маленького объекта
+        │
+        ▼
+   ┌─────────┐
+   │  Gen 0  │  «ясли»: временные объекты, фреймы, короткоживущие строки/массивы
+   └────┬────┘
+        │ пережил GC gen0
+        ▼
+   ┌─────────┐
+   │  Gen 1  │  «подростки»: буфер между жизнью и смертью
+   └────┬────┘
+        │ пережил GC gen1
+        ▼
+   ┌─────────┐
+   │  Gen 2  │  долгоживущие: кэши, статические графы, синглтоны, «пережившие прогрев»
+   └─────────┘
+
+Отдельно при аллокации:
+   размер объекта ≥ ~85_000 байт ──► LOH (Large Object Heap)
+   pinned allocation API         ──► POH (Pinned Object Heap)  [совр. .NET]</code></pre>
+            <ul>
+              <li><b>Gen0</b> — почти всё новое «мелкое». Сборка частая. Умерли молодыми (generational hypothesis) → дёшево.</li>
+              <li><b>Gen1</b> — выжили одну-две эфемерные сборки; ещё не «старики».</li>
+              <li><b>Gen2</b> — долгоживущие. Полная сборка трогает и их → паузы заметнее.</li>
+              <li><b>LOH</b> — большие массивы/объекты. Порог по умолчанию 85 000 <b>байт на объект</b>. Сбор с gen2; <b>по умолчанию не компактится</b> → дырки → фрагментация. Лечение: <code>ArrayPool&lt;T&gt;</code>, реже CompactOnce.</li>
+              <li><b>POH</b> — для объектов, которые сразу выделяют как закреплённые (чтобы не двигать при compact). <b>Запинить уже живой объект ≠ перенести его в POH.</b></li>
+            </ul>
+
+            <h4>3. Схема кучи (одна GC heap)</h4>
+<pre><code>Managed Heap (logical)
+├─ SOH: ephemeral [gen0|gen1] + gen2
+├─ LOH: large objects (≥ ~85KB)
+└─ POH: pinned allocations (modern runtime)
+
+Корни ──► живые объекты (mark)
+Мёртвые ──► освобождение / compact (SOH)</code></pre>
+            <p>При <b>Server GC</b> таких куч несколько (≈ HeapCount / логические CPU): потоки аллоцируют в «свою» кучу реже конфликтуя. Стеков всё равно = число потоков. См. <a href="#ofail4">OF4</a>.</p>
+
+            <h4>4. Workstation vs Server («новый/старый серверный»)</h4>
+            <table class="review-table">
+              <thead><tr><th></th><th>Workstation</th><th>Server</th></tr></thead>
+              <tbody>
+                <tr><td>Где</td><td>клиент, Desktop, мелкие сервисы</td><td>ASP.NET / сервер по умолчанию в современных хостах</td></tr>
+                <tr><td>Кучи</td><td>обычно 1</td><td>несколько, parallel GC</td></tr>
+                <tr><td>Цель</td><td>низкая латентность UI / простота</td><td>высокая пропускная аллокаций</td></tr>
+                <tr><td>Background GC</td><td>да (concurrent-ish для gen2)</td><td>да в современных версиях</td></tr>
+              </tbody>
+            </table>
+            <p>Эволюция «старого шарпа/.NET Framework mental model» → Core/5+/8: тот же generational GC, но лучше Server+background, POH, регионы/настройки, разные дефолты хоста. На собесе формулируй: <b>не другой алгоритм “с нуля”</b>, а режим и эволюция куч/пауз.</p>
+
+            <h4>5. Вопрос с Альфы: List capacity 100 + GC.Collect три раза</h4>
+<pre><code>var list = new List&lt;int&gt;(100); // сразу Capacity=100 — без роста буфера при Fill
+for (int i = 0; i &lt; 100; i++) list.Add(i);
+
+GC.Collect();
+GC.Collect();
+GC.Collect();
+// иногда ещё: GC.WaitForPendingFinalizers(); между Collect</code></pre>
+            <p><b>Две разные идеи, их путают:</b></p>
+            <ol>
+              <li><b><code>new List&lt;T&gt;(100)</code></b> — оптимизация аллокаций буфера: один массив на 100, без промежуточных 4→8→16… при Add. Это <b>не</b> про поколения.</li>
+              <li><b>Несколько <code>GC.Collect</code></b> — грубый способ «прогнать» эфемерные сборки / добить финализаторы. Выжившие объекты <b>повышаются</b> в поколении (0→1→2). Старый трюк «прогреть кэш в gen2», чтобы мелкие GC gen0 его не сканировали так же часто. В проде так делать <b>нельзя</b> (паузы, нет гарантий). Для демо/бенча — иногда. Правильный прогрев — аллоцировать долгоживущее и дать рантайму самому повысить после естественных сборок; либо просто держать ссылку из статического/синглтона (объект станет долгоживущим без ручного Collect).</li>
+            </ol>
+            <p>Классика для финализаторов:</p>
+<pre><code>GC.Collect();
+GC.WaitForPendingFinalizers();
+GC.Collect();</code></pre>
+            <p><b>Фраза:</b> «Capacity — про размер массива. Collect×N — про принудительное повышение/очистку; в проде полагаемся на GC, не на Collect.»</p>
+
+            <h4>6. Что ещё спросят</h4>
+            <ul>
+              <li>Финализатор откладывает сбор (resurrect очередь) → предпочитай Dispose/SafeHandle.</li>
+              <li><code>stackalloc</code>/<code>Span</code> — не куча GC.</li>
+              <li>Пинование фиксирует объект → мешает compact; долгой pin избегай.</li>
+              <li>Утечка = достижимость от корня (event, static cache), не «забыли =null».</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior sync theory" id="af-async">
+        <details open>
+          <summary>
+            <div class="n">AF-ASYNC</div>
+            <div>
+              <div class="q">Async досконально: state machine; sync-метод в контроллере</div>
+              <div class="tag">async · ASP.NET</div>
+            </div>
+            <div class="src">Альфа</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~90 сек:</b> «<code>async</code>-метод компилятор превращает в state machine: локали, нужные после <code>await</code>, становятся полями; каждый <code>await</code> — точка продолжения. Пока ждём I/O, поток thread pool <b>не обязан</b> спать на стеке этого метода — он свободен. Sync action в MVC/minimal API <b>можно</b>: весь метод выполняется на одном потоке пула до конца; внутри можно звать другие sync-методы — это обычный call stack. Опасно: sync-over-async (<code>.Result</code>/<code>.Wait()</code>) и блокировать пул длинным CPU/I/O без async. Async controller масштабирует I/O-ожидания; чистый CPU async не ускорит.»</p>
+            </div>
+
+            <h4>1. Куда «разворачивается» async</h4>
+<pre><code>async Task&lt;int&gt; FooAsync(int x) {
+    var a = x + 1;
+    var s = await File.ReadAllTextAsync("f.txt"); // точка await
+    return a + s.Length;
+}
+
+// Компилятор ≈ класс состояния:
+// fields: x, a, s, state, builder, ...
+// MoveNext(): switch(state) { case 0: ... await ...; case 1: return ... }</code></pre>
+            <ul>
+              <li>До первого await — синхронный пролог (может полностью закончиться без alloc state machine в оптимистичных случаях / ValueTask).</li>
+              <li>После await — продолжение через <code>SynchronizationContext</code> / <code>TaskScheduler</code> (в ASP.NET Core обычно пул потоков, контекст не «UI»).</li>
+              <li>Исключения упаковываются в Task; при await — распаковка.</li>
+            </ul>
+            <p>Стек потока после await <b>не</b> хранит всю цепочку «как sync»: состояние в куче (машина). См. <a href="#ofail-stack">OF-STACK §6</a>.</p>
+
+            <h4>2. Sync-метод в контроллере — можно ли? что происходит?</h4>
+<pre><code>// Да, законно:
+[HttpGet("{id}")]
+public ActionResult&lt;UserDto&gt; Get(int id) {          // sync action
+    var user = _repo.GetById(id);                   // sync → поток пула ЗАНЯТ
+    return Ok(Map(user));
+}
+
+// Типичный async:
+[HttpGet("{id}")]
+public async Task&lt;ActionResult&lt;UserDto&gt;&gt; Get(int id, CancellationToken ct) {
+    var user = await _repo.GetByIdAsync(id, ct);    // поток свободен на I/O
+    return Ok(Map(user));
+}</code></pre>
+            <ul>
+              <li><b>Можно</b> объявить sync action и звать sync-сервисы — обычные кадры стека, один поток до return.</li>
+              <li>Пока sync action бежит (особенно медленный SQL sync) — поток <b>занят</b>, не обслуживает другие запросы → при нагрузке пул истощается.</li>
+              <li>Звать из sync <code>async</code>-метод через <code>.GetAwaiter().GetResult()</code> / <code>.Result</code> — риск deadlock’ов в средах с SyncContext и всегда риск thread-pool starvation.</li>
+              <li>Звать из async <code>await</code> sync-CPU — просто блокируешь поток на CPU; лучше <code>Task.Run</code> только осознанно (обычно в ASP.NET не для EF).</li>
+            </ul>
+
+            <h4>3. Схема запроса</h4>
+<pre><code>HTTP request
+   → thread pool thread берёт запрос
+   → sync action: весь стек Controller→Service→ADO на ЭТОМ потоке до конца
+   → async action: до await работает поток; на await — регистрация продолжения;
+        поток уходит в пул; I/O завершилось → Continue на (часто другом) потоке пула</code></pre>
+
+            <h4>4. Что ответить на follow-up</h4>
+            <ul>
+              <li>«Зачем async в API?» — не «быстрее CPU», а <b>больше одновременных ожиданий I/O</b> теми же потоками.</li>
+              <li>«Всегда ли async?» — для чистого CPU-bound иногда sync проще; для сетевых БД/HTTP — async.</li>
+              <li><code>ConfigureAwait(false)</code> — в библиотеках; в ASP.NET Core app-коде обычно не критично.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start patterns arch csharp senior theory" id="af-pat">
+        <details open>
+          <summary>
+            <div class="n">AF-PAT</div>
+            <div>
+              <div class="q">Паттерны целиком: роспись + Middleware — это какой паттерн</div>
+              <div class="tag">GoF · ASP.NET</div>
+            </div>
+            <div class="src">Альфа · «почему не указал паттерны»</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>Middleware в ASP.NET Core</b> — конвейер: по сути <b>Chain of Responsibility</b> (каждый звено решает, вызвать <code>next</code> или оборвать) + часто форма <b>Decorator/Pipeline</b> (обёртка над следующим делегатом). Не «отдельный GoF с именем Middleware», а применение цепочки обязанностей к HTTP.</p>
+            </div>
+
+            <h4>0. Middleware — схема</h4>
+<pre><code>Request → [Exception] → [Auth] → [Logging] → [Endpoint] → Response
+              │              │          │
+              └─ next() ─────┴─ next() ─┴─ next()
+
+Каждый middleware:
+  async Task Invoke(HttpContext ctx, RequestDelegate next) {
+      // до
+      await next(ctx); // передать дальше (или НЕ вызывать = short-circuit)
+      // после
+  }</code></pre>
+<pre><code>// Регистрация — строит цепочку делегатов
+app.Use(async (ctx, next) =&gt; { /* … */ await next(); });
+app.UseAuthentication();
+app.MapControllers();</code></pre>
+            <p><b>Связь с DI:</b> middleware часто резолвит сервисы; не Captive Dependency (singleton middleware не должен держать scoped DbContext как поле навсегда — используй scope на запрос).</p>
+
+            <h4>1. Порождающие</h4>
+            <ul>
+              <li><b>Singleton</b> — один экземпляр на процесс (в DI — <code>AddSingleton</code>). Осторожно с mutable state.</li>
+              <li><b>Factory / Factory Method</b> — создание без привязки к concrete <code>new</code>. <code>IHttpClientFactory</code>, фабрика нотификаторов.</li>
+              <li><b>Abstract Factory</b> — семейства связанных объектов (редко вручную; чаще DI-композиция).</li>
+              <li><b>Builder</b> — пошаговая сборка сложного объекта (<code>DbContextOptionsBuilder</code>, <code>Host.CreateApplicationBuilder</code>).</li>
+              <li><b>Prototype</b> — клон; в .NET часто <code>record</code> <code>with</code> / копирующие конструкторы.</li>
+            </ul>
+
+            <h4>2. Структурные</h4>
+            <ul>
+              <li><b>Adapter</b> — обернуть чужой API под наш интерфейс (legacy SDK → <code>IPaymentGateway</code>).</li>
+              <li><b>Bridge</b> — отделить абстракцию от реализации (реже явно).</li>
+              <li><b>Composite</b> — дерево однотипных узлов (меню, спецификации).</li>
+              <li><b>Decorator</b> — обернуть и добавить поведение, сохранив интерфейс (<code>LoggingRepository : IRepo</code>). DI <code>Decorate&lt;&gt;</code>. Middleware «снаружи» похож.</li>
+              <li><b>Facade</b> — упростить фасад над подсистемой (Application service над несколькими репо).</li>
+              <li><b>Flyweight</b> — разделить общее состояние (редко; интернирование строк родственно духу).</li>
+              <li><b>Proxy</b> — контроль доступа/ленивость/сеть (EF lazy loading proxies; прозрачный wrapper).</li>
+            </ul>
+
+            <h4>3. Поведенческие</h4>
+            <ul>
+              <li><b>Chain of Responsibility</b> — цепочка обработчиков с <code>next</code> → <b>это Middleware</b>, pipeline MediatR behaviors.</li>
+              <li><b>Command</b> — запрос как объект (<code>IRequest&lt;T&gt;</code> MediatR).</li>
+              <li><b>Mediator</b> — убрать связь many-to-many (MediatR).</li>
+              <li><b>Observer</b> — подписка (<code>event</code>, <code>IObservable</code>, domain events).</li>
+              <li><b>Strategy</b> — сменный алгоритм (<code>IPricingStrategy</code>).</li>
+              <li><b>Template Method</b> — скелет алгоритма в базе, шаги в наследниках.</li>
+              <li><b>State</b> — поведение от состояния сущности (заказ New/Paid/Shipped).</li>
+              <li><b>Iterator</b> — обход → <code>IEnumerable</code>/<code>foreach</code>.</li>
+              <li><b>Memento</b> — снимок состояния (undo).</li>
+              <li><b>Visitor</b> — внешняя операция над структурой.</li>
+              <li><b>Null Object</b> — пустая реализация интерфейса вместо null.</li>
+            </ul>
+
+            <h4>4. Архитектурные / интеграционные (на senior ждут)</h4>
+            <ul>
+              <li><b>Repository + Unit of Work</b> — в EF часто DbContext уже UoW; не плоди бесполезный generic repo.</li>
+              <li><b>Outbox / Inbox</b> — надёжная публикация/идемпотентное потребление.</li>
+              <li><b>Circuit Breaker / Retry / Bulkhead</b> — устойчивость (Polly).</li>
+              <li><b>CQRS</b> — разделение read/write моделей.</li>
+              <li><b>Options pattern</b> — <code>IOptions&lt;T&gt;</code> в .NET.</li>
+            </ul>
+
+            <h4>5. Мини-код: Strategy + Decorator + CoR</h4>
+<pre><code>// Strategy
+interface IPrice { decimal Quote(Cart c); }
+sealed class VipPrice : IPrice { public decimal Quote(Cart c) =&gt; c.Sum * 0.9m; }
+
+// Decorator
+sealed class LogPrice : IPrice {
+    private readonly IPrice _inner;
+    public LogPrice(IPrice inner) =&gt; _inner = inner;
+    public decimal Quote(Cart c) { var r = _inner.Quote(c); Log(r); return r; }
+}
+
+// Chain of Responsibility (дух middleware)
+abstract class Handler {
+    protected Handler? Next;
+    public Handler SetNext(Handler n) { Next = n; return n; }
+    public virtual Task Handle(Ctx c) =&gt; Next?.Handle(c) ?? Task.CompletedTask;
+}</code></pre>
+            <p>Краткие сниппеты ещё в <a href="#platform">P12–P14</a>. Здесь — карта «назвать + зачем + где в .NET».</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start pg sql senior theory" id="af-pgpage">
+        <details open>
+          <summary>
+            <div class="n">AF-PGPAGE</div>
+            <div>
+              <div class="q">Страница Postgres 8/16 KB: не влезло — что будет; хранение типов</div>
+              <div class="tag">TOAST · heap tuple</div>
+            </div>
+            <div class="src">Альфа · PostgreSQL</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~60 сек:</b> «Данные в куче Postgres лежат <b>страницами</b> (блоками). Дефолт сборки — <b>8 KB</b>; бывает кастом 16 KB (<code>BLCKSZ</code>). Одна строка (heap tuple) <b>не может пересечь границу страницы</b>. Если значение слишком большое (длинный text/bytea/jsonb), срабатывает <b>TOAST</b>: большое поле уезжает в отдельную TOAST-таблицу (сжатие и/или куски), в основной строке остаётся указатель. Это не “перенос всей строки на другую page” как linked record в некоторых СУБД, а механизм out-of-line хранения.»</p>
+            </div>
+
+            <h4>1. Страница (page / block)</h4>
+<pre><code>Heap page (~8 KB по умолчанию)
+┌──────────────────────────────────────────┐
+│ header │ item pointers │ … free … │ tuples│
+└──────────────────────────────────────────┘
+     ▲                              ▲
+     │                              └── сами версии строк (снизу вверх)
+     └── указатели на tuple (сверху вниз)</code></pre>
+            <ul>
+              <li>Размер задаётся при <b>компиляции</b> сервера (<code>BLCKSZ</code>), не «на лету в SET».</li>
+              <li>Если на собесе сказали «16 KB» — ок: имей в виду «блок страницы», принцип тот же; часто в проде всё же 8 KB.</li>
+              <li>Fillfactor / HOT / вакуум работают в терминах страниц.</li>
+            </ul>
+
+            <h4>2. Не вмешаемся в страницу — что происходит</h4>
+            <ul>
+              <li><b>Обычный UPDATE</b> (MVCC): новая версия строки может лечь на ту же страницу (HOT), если место есть; иначе — другая страница + индексные указатели (кроме HOT).</li>
+              <li><b>Слишком большое поле</b>: PostgreSQL применяет <b>TOAST</b> (The Oversized-Attribute Storage Technique):
+                <ol>
+                  <li>попытка сжать;</li>
+                  <li>если всё ещё велико — хранить <b>вне строки</b> в TOAST-таблице кусками;</li>
+                  <li>в основном tuple — toast pointer.</li>
+                </ol>
+              </li>
+              <li>Весь tuple целиком всё равно должен влезать в страницу с учётом header’ов; сверхбольшие атрибуты именно поэтому out-of-line.</li>
+            </ul>
+<pre><code>Строка с гигантским text:
+  main heap tuple: [id=1 | toast_ptr | … мелкие поля …]
+                         │
+                         ▼
+                  toast_table: chunk1 | chunk2 | chunk3 …</code></pre>
+
+            <h4>3. Как «хранятся типы» (грубо)</h4>
+            <ul>
+              <li><b>fixed-length</b> (int4, int8, float8, timestamp, bool…) — прямо в tuple, выравнивание.</li>
+              <li><b>varlena</b> (text, bytea, numeric, jsonb…) — длина + данные; могут быть toasted.</li>
+              <li><b>NULL</b> — битовая карта NULL’ов в заголовке tuple, место под значение не обязано резервироваться так же.</li>
+              <li>Сравнение/сортировка больших toasted значений может потребовать detoast (дорого) — иногда держат hash/префикс отдельно.</li>
+            </ul>
+
+            <h4>4. Связь с ошибками/планом</h4>
+            <ul>
+              <li>«Раздуло таблицу» — мёртвые версии + мало VACUUM; не обязательно TOAST.</li>
+              <li>Seq scan по таблице с толстыми TOAST — при обращении к большим колонкам читает TOAST; <code>SELECT id</code> без толстой колонки часто дешевле.</li>
+              <li>Страница буферного пула (<code>shared_buffers</code>) кэширует те же блоки.</li>
+            </ul>
+            <p>Изоляции: <a href="#pgx-iso">PGX-ISO</a>. WAL: <a href="#pgv1">PGV1</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start os csharp senior theory sync" id="af-sched">
+        <details open>
+          <summary>
+            <div class="n">AF-SCHED</div>
+            <div>
+              <div class="q">Квант CPU и потоки: как планировщик работает под капотом</div>
+              <div class="tag">OS · thread pool</div>
+            </div>
+            <div class="src">Альфа</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~60 сек:</b> «На одном ядре одновременно исполняется один поток (упрощённо). ОС даёт потоку <b>квант времени</b> (time slice): побегал → прерывание таймера/ожидание → context switch на другой готовый поток. У каждого потока свой стек и сохранённый контекст регистров. .NET thread pool держит набор рабочих потоков: очередь work items; слишком много заблокированных sync-потоков → starvation. Async I/O возвращает поток в пул на время ожидания, поэтому кванты не тратятся на “спать в Wait”.»</p>
+            </div>
+
+            <h4>1. Квант (time slice)</h4>
+<pre><code>CPU core 0:
+  Thread A ████░░░░████░░░░████
+  Thread B ░░░░████░░░░████░░░░
+           |qnt|    |qnt|
+  ████ = running, ░░ = waiting/ready</code></pre>
+            <ul>
+              <li>Квант — порядок миллисекунд (зависит от ОС/приоритета); не фиксированная «магическая» цифра для ответа.</li>
+              <li>Поток может отдать CPU раньше: I/O wait, lock, <code>Thread.Sleep</code>, ожидание Task.</li>
+              <li><b>Context switch</b>: сохранить регистры/стек-указатель A, загрузить B — цена кэшей CPU.</li>
+            </ul>
+
+            <h4>2. Процесс vs поток</h4>
+            <ul>
+              <li><b>Процесс</b> — адресное пространство, handles, security token.</li>
+              <li><b>Поток</b> — исполняемая сущность внутри: свой стек, TLS, приоритет.</li>
+              <li>Управляемые потоки .NET ≈ потоки ОС (с оговорками pool/injection).</li>
+            </ul>
+
+            <h4>3. Thread pool vs «новый Thread»</h4>
+<pre><code>Плохо на каждый запрос: new Thread(...).Start();
+Лучше: Task.Run / async / queue — пул переиспользует потоки.
+
+Пул:
+  workers ≈ CPU (hill-climbing регулирует)
+  global/local queues work items
+  blocked workers → пул может добавить потоки (до предела) → риск лавины</code></pre>
+
+            <h4>4. Связь с async и sync-контроллером</h4>
+            <p>Sync SQL на action занимает worker на всё время ожидания ответа БД — кванты этого ядра мог бы забирать другой полезный поток, но worker занят в wait. Async освобождает worker на время I/O. См. <a href="#af-async">AF-ASYNC</a>.</p>
+
+            <h4>5. Что не путать</h4>
+            <ul>
+              <li>Квант CPU ≠ квантование в ML.</li>
+              <li>Больше потоков, чем CPU, на чистом CPU-bound — не ускорит (oversubscription).</li>
+              <li><code>lock</code>/<code>Monitor</code> — не планировщик ОС, а синхронизация в user-space (+ wait).</li>
+            </ul>
+            <p>Стек потока: <a href="#ofail-stack">OF-STACK</a>. Число стеков/куч: <a href="#ofail4">OF4</a>.</p>
+          </div>
+        </details>
+      </article>
+    </section>
+
+
     <!-- PLATFORM ARCH DATA -->
     <section data-section="platform">
       <h2>★ Платформа вокруг кода: Postgres · Kafka · Архитектура · Паттерны · Алго <span>не только .NET</span></h2>
@@ -6610,7 +7194,7 @@ SortedSet                 Contains               O(log n) + порядок</code
               <li><b>PostgreSQL</b> — индексы, VACUUM, MVCC</li>
               <li><b>Kafka</b> — partitions, гарантии доставки, exactly-once мифы</li>
               <li><b>Принципы</b> — SOLID, DRY, KISS, YAGNI, DDD, TDD</li>
-              <li><b>Паттерны</b> — с мини-реализациями на C#</li>
+              <li><b>Паттерны</b> — полная роспись <a href="#af-pat">AF-PAT</a> (Middleware = Chain of Responsibility) + мини-код P12–P14</li>
               <li><b>Алгоритмы</b> — что учить и как говорить про оптимизацию</li>
             </ol>
           </div>
@@ -6955,6 +7539,7 @@ interface IFeedable { void Eat(); }</pre>
             <div class="src">bool.dev</div>
           </summary>
           <div class="a">
+            <p>Полная карта паттернов + <b>Middleware = Chain of Responsibility</b>: <a href="#af-pat">AF-PAT</a>. Ниже — короткие сниппеты.</p>
             <h4>Strategy</h4>
 <pre>interface IPricing { Money Quote(Cart cart); }
 class RegularPricing : IPricing { ... }
