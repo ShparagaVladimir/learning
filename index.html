@@ -6607,13 +6607,17 @@ SortedSet                 Contains               O(log n) + порядок</code
           <div class="a">
             <p>На Альфе крутили <b>подкапотную</b> картину: не «назвать термин», а «куда разворачивается / почему так / что будет если». Ниже — полноценные карточки (не краткий пересказ). Порядок:</p>
             <ol>
-              <li><a href="#af-foreach"><b>AF-FOREACH</b></a> — во что разворачивается <code>foreach</code>, <code>Current</code>/<code>MoveNext</code>, свой enumerator.</li>
-              <li><a href="#af-ifaces"><b>AF-IFACES</b></a> — <code>IEnumerable</code> / <code>ICollection</code> / <code>IList</code> / <code>IReadOnly*</code> — <b>зачем разделение</b> и что выбирать.</li>
-              <li><a href="#af-gc"><b>AF-GC</b></a> — поколения 0/1/2, LOH, POH, Workstation vs Server, mark/sweep/compact, <code>GC.Collect</code>×3.</li>
-              <li><a href="#af-async"><b>AF-ASYNC</b></a> — state machine со схемами, sync-метод в контроллере.</li>
-              <li><a href="#af-pat"><b>AF-PAT</b></a> — паттерны с росписью + <b>Middleware = какой паттерн</b>.</li>
-              <li><a href="#af-pgpage"><b>AF-PGPAGE</b></a> — страница 8/16 KB, не влезло → TOAST, как лежат типы.</li>
-              <li><a href="#af-sched"><b>AF-SCHED</b></a> — квант CPU, потоки, context switch под капотом.</li>
+              <li><a href="#af-foreach"><b>AF-FOREACH</b></a> — <code>foreach</code> → MoveNext/Current.</li>
+              <li><a href="#af-ifaces"><b>AF-IFACES</b></a> — IEnumerable/ICollection/IList/IReadOnly* — зачем разделение.</li>
+              <li><a href="#af-mem"><b>AF-MEM</b></a> — стек/куча, массив = reference, value в ячейках.</li>
+              <li><a href="#af-gc"><b>AF-GC</b></a> — gen0/1/2, <b>85KB → LOH (не «сразу gen2»)</b>, POH, Collect×3.</li>
+              <li><a href="#af-string"><b>AF-STRING</b></a> — string immutable, concat-мусор, StringBuilder.</li>
+              <li><a href="#af-task"><b>AF-TASK</b></a> — Task ≠ Thread; пул, квант, память.</li>
+              <li><a href="#af-async"><b>AF-ASYNC</b></a> — state machine, sync-контроллер.</li>
+              <li><a href="#af-solid"><b>AF-SOLID</b></a> — SOLID: <b>S = SRP, не immutability</b>; OCP через Strategy.</li>
+              <li><a href="#af-pat"><b>AF-PAT</b></a> — виды паттернов + Middleware = CoR.</li>
+              <li><a href="#af-pgpage"><b>AF-PGPAGE</b></a> — page/TOAST.</li>
+              <li><a href="#af-sched"><b>AF-SCHED</b></a> — квант CPU.</li>
             </ol>
             <h4>Нить того собеса (чтобы не плыть)</h4>
 <pre><code>List&lt;T&gt; — что это?
@@ -6905,6 +6909,10 @@ ArrayList      (legacy) object[] → boxing value types — поэтому пр�
               <li><b>Gen1</b> — выжили одну-две эфемерные сборки; ещё не «старики».</li>
               <li><b>Gen2</b> — долгоживущие. Полная сборка трогает и их → паузы заметнее.</li>
               <li><b>LOH</b> — большие массивы/объекты. Порог по умолчанию 85 000 <b>байт на объект</b>. Сбор с gen2; <b>по умолчанию не компактится</b> → дырки → фрагментация. Лечение: <code>ArrayPool&lt;T&gt;</code>, реже CompactOnce.</li>
+            <p><b>Частая ошибка с Альфы:</b> «≥85 KB сразу во <i>второе поколение</i>». Нет: объект идёт в <b>LOH</b> (отдельная куча), а не в gen2 SOH. Gen2 — поколение <b>маленькой</b> кучи (SOH). LOH <b>собирают вместе с полноценной/gen2-сборкой</b>, поэтому кажется «как gen2», но это другая область. При старте приложения большой буфер ≠ «прогрели gen2» — он сразу large-object.</p>
+<pre><code>new byte[100_000]  →  LOH   (не gen0→gen1→gen2)
+new byte[100]      →  gen0  (SOH), потом повышение если выживет
+List на 100 int    →  сам List + int[100] обычно SOH/gen0 (далеко до 85KB)</code></pre>
               <li><b>POH</b> — для объектов, которые сразу выделяют как закреплённые (чтобы не двигать при compact). <b>Запинить уже живой объект ≠ перенести его в POH.</b></li>
             </ul>
 
@@ -7065,6 +7073,243 @@ public async Task&lt;ActionResult&lt;UserDto&gt;&gt; Get(int id, CancellationTok
         </details>
       </article>
 
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior sync theory os" id="af-task">
+        <details open>
+          <summary>
+            <div class="n">AF-TASK</div>
+            <div>
+              <div class="q">Task под капотом: это не Thread; как связан с пулом и квантом CPU</div>
+              <div class="tag">Task · ThreadPool · async</div>
+            </div>
+            <div class="src">Альфа · асинхронность</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~90 сек:</b> «<code>Task</code> — объект-обещание результата работы (или сигнал завершения), лежит в <b>куче</b>. Это <b>не</b> поток. Поток — сущность ОС со стеком и квантом CPU. Асинхронный I/O: Task регистрирует продолжение; пока ждём сеть/диск, поток пула свободен и может получить квант на другой работе. CPU-bound через <code>Task.Run</code> — кладёт работу в очередь ThreadPool; какой-то worker потом исполнит на своём стеке. Много Task ≠ много Thread.»</p>
+            </div>
+
+            <h4>1. Task ≠ Thread</h4>
+            <table class="review-table">
+              <thead><tr><th></th><th>Thread</th><th>Task</th></tr></thead>
+              <tbody>
+                <tr><td>Что</td><td>исполнитель ОС</td><td>единица работы / future</td></tr>
+                <tr><td>Память</td><td>стек ~МБ + TEB</td><td>объект в куче (+ state machine)</td></tr>
+                <tr><td>Сколько</td><td>дорого плодить</td><td>можно тысячи ожидающих I/O</td></tr>
+                <tr><td>Квант CPU</td><td>да, когда Running</td><td>сам по себе CPU не ест, пока кто-то не исполняет код</td></tr>
+              </tbody>
+            </table>
+<pre><code>Task = «билет с номером заказа»
+Thread = «повар у плиты»
+
+Много билетов могут ждать духовку (I/O).
+Поваров (потоков) мало — им дают кванты времени на ядре.</code></pre>
+
+            <h4>2. Как Task «оборачивается» в исполнение</h4>
+<pre><code>A) async I/O (сокет, файл, HTTP, Npgsql async)
+   код доходит до await незавершённого Task
+   → подписка continuation на Task
+   → поток УХОДИТ (не спит на Wait)
+   → ОС/IOCP завершил I/O → Task переводят в RanToCompletion
+   → continuation ставят в очередь пула → worker берёт квант → MoveNext
+
+B) Task.Run(() =&gt; HeavyCpu())
+   → work item в очередь ThreadPool
+   → свободный worker (поток) берёт item
+   → на стеке этого потока бежит HeavyCpu, пока не кончится / не await
+   → результат пишут в Task
+
+C) Task.FromResult(42) / уже Completed
+   → часто без лишнего потока; await продолжит синхронно или через пул</code></pre>
+
+            <h4>3. Связка с квантом CPU (см. AF-SCHED)</h4>
+<pre><code>Ядро CPU:
+  только Running-поток получает квант.
+
+Sync SQL на worker:
+  Thread#5 Running→Wait (блокирующий) — поток занят, кванты другим workers
+  (пока ОС будит его с wait)
+
+Async SQL:
+  Thread#5 отдал работу; на время I/O он Ready/свободен для другого Task
+  I/O не крутит CPU — квант не «жжётся» на пустом ожидании</code></pre>
+
+            <h4>4. Память вокруг Task</h4>
+            <ul>
+              <li>Сам <code>Task</code>/<code>Task&lt;T&gt;</code> — объект в куче.</li>
+              <li>Async state machine — часто ещё объект в куче.</li>
+              <li>Continuation / box’инг — аллокации.</li>
+              <li>Стек потока — только пока реально исполняется синхронный кусок MoveNext.</li>
+            </ul>
+            <p>Полные схемы контроллера: <a href="#af-async">AF-ASYNC</a>. Квант/пул: <a href="#af-sched">AF-SCHED</a>.</p>
+
+            <h4>5. Частые ловушки</h4>
+            <ul>
+              <li><code>new Thread</code> на запрос — зло; нужен пул / async.</li>
+              <li><code>Task.Result</code> / <code>.Wait()</code> — блокируешь worker → starvation.</li>
+              <li>«Создам 10_000 Task = 10_000 потоков» — нет.</li>
+              <li>Hot CPU path без I/O — async сам по себе не ускорит, только добавит машины состояний.</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory" id="af-string">
+        <details open>
+          <summary>
+            <div class="n">AF-STRING</div>
+            <div>
+              <div class="q">string / StringBuilder под капотом: неизменяемость, concat, мусор</div>
+              <div class="tag">string · intern · SB</div>
+            </div>
+            <div class="src">Альфа · память</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~90 сек:</b> «<code>string</code> — reference type, объект в куче, <b>неизменяемый</b>: любая „правка“ даёт новый объект (или использует существующий intern). <code>a = \"abc\"; b = \"abc\"</code> для литералов часто одна и та же интернированная строка. Конкатенация в цикле <code>s += x</code> плодит кучу промежуточных строк → давление на GC. <code>StringBuilder</code> держит изменяемый буфер char (как List), Append пишет внутрь; <code>ToString()</code> копирует в новый неизменяемый string. Альтернативы: <code>string.Create</code>, интерполяция с руками на hot path, <code>ArrayPool&lt;char&gt;</code>.»</p>
+            </div>
+
+            <h4>1. string — reference + immutable</h4>
+<pre><code>string a = "abc";   // объект в куче (часто intern pool для литерала)
+string b = "abc";   // часто ReferenceEquals(a,b)==true для литералов
+string c = new string(new[]{'a','b','c'}); // может быть другой объект
+
+a = a + "!";        // НЕ «дописали в тот же объект»
+                    // создали НОВУЮ строку "abc!"; старая "abc" жива, пока на неё есть ссылки</code></pre>
+            <p><b>«Изменить строку»</b> = создать новую и перевесить ссылку. Старая станет мусором, когда никто не ссылается → GC.</p>
+            <p>Массив <code>char[]</code> / <code>byte[]</code> — тоже <b>reference type</b>, но элементы можно менять in-place. String специально запрещает мутацию (безопасность, шаринг, интернирование).</p>
+
+            <h4>2. Почему concat в цикле плох</h4>
+<pre><code>string s = "";
+for (int i = 0; i &lt; 10000; i++)
+    s += i;   // каждая итерация: новый string, копирование всего предыдущего
+
+Мусор: "0", "01", "012", ... огромная лестница объектов в gen0
+Сложность ≈ O(n²) по копированию символов</code></pre>
+<pre><code>Время →  объекты в куче
+  s="" 
+  s="0"          ← старый "" мёртв
+  s="01"         ← "0" мёртв
+  s="012"        ← "01" мёртв
+  ... GC потом собирает кучу короткоживущих строк</code></pre>
+
+            <h4>3. StringBuilder под капотом</h4>
+<pre><code>StringBuilder sb = new(capacity: 256); // буфер char[] (куча), Length/Capacity
+sb.Append("hello");  // пишем в буфер, без нового string
+sb.Append(i);        // если не влезает — рост буфера (как List ×2 / EnsureCapacity)
+string result = sb.ToString(); // НОВЫЙ string: копируют Length символов из буфера
+
+sb сам — объект в куче
+буфер char[] — тоже в куче (крупный → может LOH)
+result string — ещё один объект</code></pre>
+            <p>Пока строишь — мутируешь буфер. «Наружу» отдаёшь уже неизменяемый string.</p>
+
+            <h4>4. Что ещё вместо +=</h4>
+            <ul>
+              <li><code>string.Concat</code> / интерполяция <code>$"{a}{b}"</code> — для пары кусков ок; в цикле всё равно SB.</li>
+              <li><code>string.Join</code> — склейка коллекции.</li>
+              <li><code>string.Create</code> — заполнить буфер строки без лишних промежуточных (совр. .NET).</li>
+              <li>Для огромных буферов — пул, не раздувать LOH зря.</li>
+            </ul>
+
+            <h4>5. Копирование / «новая строка»</h4>
+<pre><code>string copy = string.Copy(original);     // устаревший API, редко нужен
+string copy2 = new string(original);     // новый объект с теми же символами
+ReadOnlySpan&lt;char&gt; slice = original.AsSpan(0, 3); // без новой строки (осторожно с lifetime)</code></pre>
+            <p>Часто «скопировать» не нужно: string и так immutable — безопасно шарить одну ссылку.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory os" id="af-mem">
+        <details open>
+          <summary>
+            <div class="n">AF-MEM</div>
+            <div>
+              <div class="q">Стек/куча ещё раз: массив — reference? value/ссылки в List</div>
+              <div class="tag">memory map</div>
+            </div>
+            <div class="src">Альфа · «что куда попадает»</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~60 сек:</b> «Массив — всегда reference type: переменная держит ссылку, объект массива в куче. Value type в ячейках массива лежит inline; reference type в ячейках — ссылки на объекты. Локальный <code>int</code> — стек/регистр; поле class — в куче внутри объекта. Уплотнение (compact) — GC сдвигает живые объекты SOH и чинит ссылки; стек кадров при return просто снимается.»</p>
+            </div>
+<pre><code>void Demo() {
+  int x = 5;                 // стек/регистр
+  int[] nums = { 1, 2, 3 };  // nums на стеке = ссылка → массив в КУЧЕ, ячейки int inline
+  string[] names = { "a" };// names → массив ссылок в куче → объекты string в куче
+  var list = new List&lt;string&gt;(); // list → List в куче → _items string[] в куче
+}</code></pre>
+<pre><code>КУЧА                              СТЕК потока
+┌──────────────┐                  ┌─────────┐
+│ int[3]{1,2,3}│◄──── nums ───────│ Demo    │
+│ string[]     │◄──── names ──────│ frame   │
+│  [0]──►"a"   │                  │ x=5     │
+│ List         │◄──── list ───────│         │
+│  _items──►…  │                  └─────────┘
+└──────────────┘</code></pre>
+            <p>Подробнее кадры: <a href="#ofail-stack">OF-STACK</a>. Value≠всегда стек: <a href="#ofail1">OF1</a>. GC/уплотнение: <a href="#af-gc">AF-GC</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior patterns arch theory" id="af-solid">
+        <details open>
+          <summary>
+            <div class="n">AF-SOLID</div>
+            <div>
+              <div class="q">SOLID полностью: буква S — не «неизменяемость»; OCP без кривого наследования</div>
+              <div class="tag">S O L I D</div>
+            </div>
+            <div class="src">Альфа · «соль»</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~90 сек:</b> «SOLID — пять принципов дизайна. <b>S = Single Responsibility</b>: у модуля одна причина меняться (не путать с immutability!). <b>O = Open/Closed</b>: открыт к расширению, закрыт к правке — через абстракции/стратегии, а не обязательно „унаследовать PaymentV2“. <b>L</b> — подтип не ломает контракт. <b>I</b> — узкие интерфейсы. <b>D</b> — зависеть от абстракций (DI). Immutability — полезный приём, но это <b>не буква S</b>.»</p>
+            </div>
+
+            <h4>S — Single Responsibility (единственная ответственность)</h4>
+            <p><b>Правильная трактовка:</b> один класс/модуль — одна <b>причина для изменения</b> (один актор/повод в бизнесе). Не «один метод» и не «неизменяемый».</p>
+<pre><code>// плохо: OrderService и считает цену, и шлёт email, и пишет SQL, и строит PDF
+// причины менять: бухгалтерия / маркетинг / схема БД / формат отчёта — всё в одном классе
+
+// лучше разнести:
+OrderPricing     // правила цены
+OrderRepository  // персистенция
+OrderMailer      // письмо
+OrderPdfExport   // отчёт</code></pre>
+            <p>Если на собесе услышал «неизменяемость» рядом с S — поправь себя: <b>immutability ≠ SOLID-S</b>. Immutability = объекты не меняют поля после создания (record/readonly struct) → проще рассуждать о потокобезопасности и кэше.</p>
+
+            <h4>O — Open/Closed</h4>
+            <p>Расширяем поведение <b>не ломая</b> работающий код. Наследование «PaymentV2 : PaymentV1» — слабый пример: часто тащит лишнее и нарушает L. Лучше:</p>
+<pre><code>interface IPaymentGateway {
+  Task ChargeAsync(Money m, CancellationToken ct);
+}
+sealed class StripeGateway : IPaymentGateway { ... }
+sealed class SbpGateway : IPaymentGateway { ... }   // новая версия = новый класс
+// Checkout зависит от IPaymentGateway — старый Stripe не трогаем</code></pre>
+            <p>Твой пример с наследованием платежки — ок как «идея расширения», но на senior ждут <b>композицию/Strategy</b>, а не дерево PaymentV1/V2/V3.</p>
+
+            <h4>L — Liskov Substitution</h4>
+            <p>Где ждали <code>Base</code>, можно подставить <code>Derived</code> без сюрпризов. Классика: квадрат/прямоугольник с сеттерами.</p>
+
+            <h4>I — Interface Segregation</h4>
+            <p>Не заставляй клиента зависеть от методов, которые ему не нужны. Связь с коллекциями: не требуй <code>IList</code>, если хватает <code>IEnumerable</code> — см. <a href="#af-ifaces">AF-IFACES</a>.</p>
+
+            <h4>D — Dependency Inversion</h4>
+            <p>Высокоуровневый модуль не зависит от деталя — оба зависят от абстракции. DI-контейнер — инструмент, не сам принцип.</p>
+
+            <h4>Шпаргалка одной строкой</h4>
+<pre><code>S — одна причина менять
+O — расширяй, не ломай (Strategy/новые реализации)
+L — подтип честный
+I — узкий интерфейс
+D — завись от абстракций</code></pre>
+            <p>Кратко ещё: P8. Паттерны рядом: <a href="#af-pat">AF-PAT</a>.</p>
+          </div>
+        </details>
+      </article>
+
       <article class="card" data-tags="alfa alfadeep fail start patterns arch csharp senior theory" id="af-pat">
         <details open>
           <summary>
@@ -7080,7 +7325,16 @@ public async Task&lt;ActionResult&lt;UserDto&gt;&gt; Get(int id, CancellationTok
               <p><b>Middleware в ASP.NET Core</b> — конвейер: по сути <b>Chain of Responsibility</b> (каждый звено решает, вызвать <code>next</code> или оборвать) + часто форма <b>Decorator/Pipeline</b> (обёртка над следующим делегатом). Не «отдельный GoF с именем Middleware», а применение цепочки обязанностей к HTTP.</p>
             </div>
 
-            <h4>0. Middleware — схема</h4>
+            <h4>0a. Какие вообще бывают паттерны (классификация GoF)</h4>
+            <p>Классика — <b>три</b> группы (не «четыре вида», если имеют в виду GoF):</p>
+            <ol>
+              <li><b>Порождающие (Creational)</b> — как создавать: Singleton, Factory, Abstract Factory, Builder, Prototype.</li>
+              <li><b>Структурные (Structural)</b> — как собрать: Adapter, Decorator, Facade, Proxy, Composite, Bridge, Flyweight.</li>
+              <li><b>Поведенческие (Behavioral)</b> — как взаимодействовать: Strategy, Observer, Command, Mediator, Iterator, <b>Chain of Responsibility</b>, Template Method, State, Visitor, Memento, Null Object…</li>
+            </ol>
+            <p>Четвёртым на senior часто добавляют <b>архитектурные/интеграционные</b>: Repository, Outbox, CQRS, Circuit Breaker — это уже не GoF-каталог 1994, но на собесе ждут.</p>
+
+            <h4>0. Middleware — схема и жизненный цикл</h4>
 <pre><code>Request → [Exception] → [Auth] → [Logging] → [Endpoint] → Response
               │              │          │
               └─ next() ─────┴─ next() ─┴─ next()
@@ -7096,6 +7350,7 @@ app.Use(async (ctx, next) =&gt; { /* … */ await next(); });
 app.UseAuthentication();
 app.MapControllers();</code></pre>
             <p><b>Связь с DI:</b> middleware часто резолвит сервисы; не Captive Dependency (singleton middleware не должен держать scoped DbContext как поле навсегда — используй scope на запрос).</p>
+            <p><b>Жизненный цикл:</b> конвейер <code>RequestDelegate</code> строится при старте приложения (порядок <code>Use*</code>). На <b>каждый HTTP-запрос</b> цепочка Invoke вызывается заново по этой же цепочке. Класс middleware, зарегистрированный через <code>UseMiddleware&lt;T&gt;</code>, обычно живёт как <b>singleton</b> (один экземпляр на приложение) — поэтому <b>нельзя</b> хранить per-request состояние в поляхх экземпляра; состояние — в <code>HttpContext</code> / scoped-сервисах. Это всё ещё паттерн CoR: один и тот же handler-объект обрабатывает много запросов, решая вызывать <code>next</code> или оборвать.</p>
 
             <h4>1. Порождающие</h4>
             <ul>
@@ -7544,6 +7799,7 @@ consumer.StoreOffset(cr);                     // сохраняет позици
             <div class="src">bool.dev / практика</div>
           </summary>
           <div class="a">
+            <p>Глубокий разбор буквы S и OCP: <a href="#af-solid">AF-SOLID</a> (S ≠ immutability).</p>
             <h4>S — Single Responsibility</h4>
 <pre>// плохо: один класс и валидирует, и шлёт email, и пишет в БД
 // хорошо:
