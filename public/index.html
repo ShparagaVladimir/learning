@@ -6135,6 +6135,7 @@ a = b;  → у a свои поля       a = b; → a и b смотрят на �
 // плохо: mutable struct в List — get возвращает КОПИЮ, изменение теряется
 // плохо: interface IEquatable на struct → часто boxing, если нет аккуратной реализации</code></pre>
             <p><b>Назови вслух 5 применений struct:</b> координаты; money/DTO; массив значений; enumerator; Span/ValueTask/record struct.</p>
+            <p>Глубоко (ref struct, in/ref/out): <a href="#af-struct">AF-STRUCT</a>. Span: <a href="#af-span">AF-SPAN</a>. Аллокации: <a href="#af-alloc">AF-ALLOC</a>.</p>
           </div>
         </details>
       </article>
@@ -6607,15 +6608,19 @@ SortedSet                 Contains               O(log n) + порядок</code
           <div class="a">
             <p>На Альфе крутили <b>подкапотную</b> картину: не «назвать термин», а «куда разворачивается / почему так / что будет если». Ниже — полноценные карточки (не краткий пересказ). Порядок:</p>
             <ol>
-              <li><a href="#af-foreach"><b>AF-FOREACH</b></a> — <code>foreach</code> → MoveNext/Current.</li>
-              <li><a href="#af-ifaces"><b>AF-IFACES</b></a> — IEnumerable/ICollection/IList/IReadOnly* — зачем разделение.</li>
-              <li><a href="#af-mem"><b>AF-MEM</b></a> — стек/куча, массив = reference, value в ячейках.</li>
-              <li><a href="#af-gc"><b>AF-GC</b></a> — gen0/1/2, <b>85KB → LOH (не «сразу gen2»)</b>, POH, Collect×3.</li>
-              <li><a href="#af-string"><b>AF-STRING</b></a> — string immutable, concat-мусор, StringBuilder.</li>
-              <li><a href="#af-task"><b>AF-TASK</b></a> — Task ≠ Thread; пул, квант, память.</li>
+              <li><a href="#af-foreach"><b>AF-FOREACH</b></a> — foreach → MoveNext/Current.</li>
+              <li><a href="#af-ifaces"><b>AF-IFACES</b></a> — IEnumerable/ICollection/IList/IReadOnly*.</li>
+              <li><a href="#af-coll"><b>AF-COLL</b></a> — Dictionary/HashSet/Queue/Stack… vs List.</li>
+              <li><a href="#af-mem"><b>AF-MEM</b></a> — стек/куча, массив = reference.</li>
+              <li><a href="#af-alloc"><b>AF-ALLOC</b></a> — <b>почему аллокации плохо</b> (GC/p99).</li>
+              <li><a href="#af-span"><b>AF-SPAN</b></a> — Span/Memory/stackalloc.</li>
+              <li><a href="#af-struct"><b>AF-STRUCT</b></a> — struct/ref struct, <b>in/ref/out</b>.</li>
+              <li><a href="#af-gc"><b>AF-GC</b></a> — gen0/1/2, LOH≠gen2, POH.</li>
+              <li><a href="#af-string"><b>AF-STRING</b></a> — string/StringBuilder.</li>
+              <li><a href="#af-task"><b>AF-TASK</b></a> — Task ≠ Thread.</li>
               <li><a href="#af-async"><b>AF-ASYNC</b></a> — state machine, sync-контроллер.</li>
-              <li><a href="#af-solid"><b>AF-SOLID</b></a> — SOLID: <b>S = SRP, не immutability</b>; OCP через Strategy.</li>
-              <li><a href="#af-pat"><b>AF-PAT</b></a> — виды паттернов + Middleware = CoR.</li>
+              <li><a href="#af-solid"><b>AF-SOLID</b></a> — SOLID (S ≠ immutability).</li>
+              <li><a href="#af-pat"><b>AF-PAT</b></a> — паттерны + Middleware=CoR.</li>
               <li><a href="#af-pgpage"><b>AF-PGPAGE</b></a> — page/TOAST.</li>
               <li><a href="#af-sched"><b>AF-SCHED</b></a> — квант CPU.</li>
             </ol>
@@ -7069,6 +7074,314 @@ public async Task&lt;ActionResult&lt;UserDto&gt;&gt; Get(int id, CancellationTok
               <li><code>ConfigureAwait(false)</code> — библиотеки; в ASP.NET Core app обычно не обязателен.</li>
               <li>CancellationToken — прокидывать в async I/O до конца.</li>
             </ul>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory os" id="af-alloc">
+        <details open>
+          <summary>
+            <div class="n">AF-ALLOC</div>
+            <div>
+              <div class="q">Почему аллокации — это плохо: обоснование для собеса</div>
+              <div class="tag">GC pressure · p99</div>
+            </div>
+            <div class="src">Альфа · «локации локации»</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~60–90 сек:</b> «Аллокация в .NET — запрос памяти в managed heap. Сама по себе не „запрещена“, но на hot path каждая аллокация: (1) работа аллокатора, (2) потом работа GC — mark/sweep/compact, (3) паузы и промахи кэша CPU после уплотнения, (4) давление на gen0 → частые сборки, (5) большие объекты → LOH/фрагментация. Под нагрузкой API это бьёт в p99 latency и CPU. Поэтому на критичном пути избегают лишних объектов: Span/stackalloc, ArrayPool, StringBuilder, value types без boxing, без лишнего LINQ/ToList.»</p>
+            </div>
+
+            <h4>1. Что такое аллокация простыми словами</h4>
+            <p><b>Аллокация</b> = «попросили кусок managed heap под новый объект» (<code>new</code>, бокс, новый массив, новый string, closure, state machine…).</p>
+<pre><code>НЕ аллокация (обычно):
+  int x = 5;                 // стек/регистр
+  Point p = new(1,2);        // локальный struct без escape — стек
+  span[i] = 1;               // запись в уже существующую память
+
+Аллокация:
+  var list = new List&lt;int&gt;(); // объект List + (позже) массив
+  "a" + "b";                 // часто новый string
+  (object)42;                // boxing → объект в куче
+  xs.Where(...).ToList();    // итератор + новый List + буфер
+  async Task Foo() { await … } // часто state machine в куче</code></pre>
+
+            <h4>2. Почему это больно — цепочка</h4>
+<pre><code>new объект
+  → место в gen0 (или сразу LOH если ≥~85KB)
+  → gen0 быстро заполняется
+  → GC gen0: остановить мутатор (пауза), обойти корни, пометить, подвинуть
+  → живые ссылки обновляются; CPU-кэши «протухают»
+  → поток/запрос ждал паузу → хвост latency (p99)
+
+Много мелких аллокаций/сек = постоянный шум GC
+Крупные/долгоживущие = рост RSS, полные сборки, LOH-дыры</code></pre>
+            <ul>
+              <li><b>CPU</b> — GC и compact жрут ядра.</li>
+              <li><b>Latency</b> — даже короткие паузы видны в p99.</li>
+              <li><b>Throughput</b> — меньше полезной работы на тех же ядрах.</li>
+              <li><b>Память</b> — пики, фрагментация LOH, давление на RAM/k8s limits.</li>
+              <li><b>Locality</b> — объекты разбросаны; после compact ссылки прыгают.</li>
+            </ul>
+            <p><b>Фраза, которой не хватило на Альфе:</b> «Аллокация дорога не в <code>new</code>, а в <b>последствиях для GC и кэша под нагрузкой</b>.»</p>
+
+            <h4>3. Где аллокации прячутся (примеры)</h4>
+            <table class="review-table">
+              <thead><tr><th>Код</th><th>Что аллоцируется</th></tr></thead>
+              <tbody>
+                <tr><td><code>s += x</code> в цикле</td><td>новая string на каждый шаг</td></tr>
+                <tr><td><code>list.Add</code> без capacity</td><td>новые массивы при росте ×2</td></tr>
+                <tr><td><code>foreach</code> по <code>IEnumerable</code> + struct enum</td><td>boxing enumerator</td></tr>
+                <tr><td><code>params object[]</code></td><td>массив + boxing value</td></tr>
+                <tr><td>лямбда с захватом</td><td>display-class в куче</td></tr>
+                <tr><td><code>DateTime.Now.ToString()</code> в лог-цикле</td><td>строки</td></tr>
+                <tr><td>LINQ <code>Where.Select.ToList</code></td><td>итераторы + итоговый List</td></tr>
+              </tbody>
+            </table>
+
+            <h4>4. Чем лечат (карта инструментов)</h4>
+            <ul>
+              <li><b>Не создавать объект</b> — считать на стеке, <code>Span</code>, переиспользовать буфер.</li>
+              <li><b>Пул</b> — <code>ArrayPool&lt;T&gt;.Shared</code>, ObjectPool.</li>
+              <li><b>Capacity</b> — <code>new List&lt;T&gt;(n)</code>, <code>StringBuilder(n)</code>.</li>
+              <li><b>Value types / generics</b> — без boxing.</li>
+              <li><b>Измерять</b> — dotnet-counters, alloc profile, не оптимизировать вслепую.</li>
+            </ul>
+            <p>Дальше инструмент №1 против аллокаций на срезах памяти: <a href="#af-span">AF-SPAN</a>. Struct без кучи: <a href="#af-struct">AF-STRUCT</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory os" id="af-span">
+        <details open>
+          <summary>
+            <div class="n">AF-SPAN</div>
+            <div>
+              <div class="q">Span&lt;T&gt; досконально: зачем добавили, как работает, плюсы/минусы</div>
+              <div class="tag">Span · Memory · stackalloc</div>
+            </div>
+            <div class="src">Альфа · «шпаны» · learn.microsoft</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~90 сек:</b> «<code>Span&lt;T&gt;</code> — <b>ref struct</b>: окно (указатель+длина) на непрерывную память: массив, кусок строки, stackalloc, unmanaged. Позволяет резать и писать <b>без копирования и без нового массива</b>. В кучу его положить нельзя — поэтому безопасен для стека. Для хранения в полях/async есть <code>Memory&lt;T&gt;</code> (обычный struct). Зачем: парсинг, буферы, hot path без аллокаций. Минусы: ограничения ref struct, нельзя просто так через await, API сложнее, легко ошибиться с lifetime.»</p>
+            </div>
+
+            <h4>1. Зачем вообще добавили Span</h4>
+            <p>Раньше «поработать с куском буфера» = <code>Array.Copy</code> / <code>Substring</code> → <b>новые объекты</b>. Span = «смотри на уже существующую память».</p>
+<pre><code>string s = "hello world";
+ReadOnlySpan&lt;char&gt; word = s.AsSpan(0, 5); // нет новой string "hello"
+// Substring(0,5) — была бы новая string в куче</code></pre>
+
+            <h4>2. Что внутри (логически)</h4>
+<pre><code>Span&lt;T&gt; / ReadOnlySpan&lt;T&gt;  =  (ref T payload, int length)
+  — ref struct → только стек (safe context), не поле class, не массив Span[], не бокс
+
+Memory&lt;T&gt; / ReadOnlyMemory&lt;T&gt; = обычный struct
+  — можно в поле, в async state machine; .Span даёт Span на время синхронной работы</code></pre>
+<pre><code>Память буфера (массив / стек / native)
+[ 0 | 1 | 2 | 3 | 4 | 5 | 6 ]
+          ^---------^
+          Span slice (offset+length) — БЕЗ копии элементов</code></pre>
+
+            <h4>3. Откуда берётся память под Span</h4>
+            <table class="review-table">
+              <thead><tr><th>Источник</th><th>Аллокация?</th><th>Пример</th></tr></thead>
+              <tbody>
+                <tr><td>массив T[] / List.AsSpan?</td><td>массив уже был</td><td><code>list.AsSpan(0, n)</code> (если есть API) / <code>CollectionsMarshal</code></td></tr>
+                <tr><td>string</td><td>нет новой string на slice</td><td><code>s.AsSpan()</code></td></tr>
+                <tr><td>stackalloc</td><td>стек, не GC heap</td><td><code>Span&lt;byte&gt; b = stackalloc byte[64];</code></td></tr>
+                <tr><td>native / pipeline</td><td>зависит</td><td>IMemoryOwner, pipes</td></tr>
+              </tbody>
+            </table>
+<pre><code>// Хорошо: stackalloc → Span (есть bounds check)
+Span&lt;int&gt; s = stackalloc int[10];
+s[2] = 0;
+s[42] = 0; // IndexOutOfRangeException
+
+// Нельзя вернуть Span на стек наружу — CS error (lifetime)
+Span&lt;int&gt; Bad() {
+  Span&lt;int&gt; s = stackalloc int[3];
+  return s; // ошибка: уйдёт из метода
+}</code></pre>
+
+            <h4>4. Связь с List / string / массивом</h4>
+            <ul>
+              <li><b>Массив</b> — владеет памятью; Span — «взгляд».</li>
+              <li><b>List&lt;T&gt;</b> — владеет <code>_items</code>; для hot path иногда берут span по внутреннему буферу (аккуратно с Count/версией).</li>
+              <li><b>string</b> — immutable; <code>ReadOnlySpan&lt;char&gt;</code> для парсинга без Substring.</li>
+              <li><b>StringBuilder</b> — свой буфер; Span не заменяет SB для наращивания строки, но для разбора входа — да.</li>
+            </ul>
+
+            <h4>5. Плюсы</h4>
+            <ul>
+              <li>Ноль/мало аллокаций на срезах и парсинге.</li>
+              <li>Единый API над массивом, стеком, частью строки.</li>
+              <li>Меньше GC → стабильнее latency.</li>
+              <li>Безопаснее сырого <code>unsafe</code> указателя (bounds).</li>
+            </ul>
+
+            <h4>6. Минусы / ограничения</h4>
+            <ul>
+              <li><code>ref struct</code> → нельзя в кучу, нельзя в обычные поля class, нельзя boxить в object/интерфейс.</li>
+              <li>Нельзя удобно держать через <code>await</code> (state machine уедет в кучу) → паттерн: до await работай со Span; через await носи <code>Memory&lt;T&gt;</code>.</li>
+              <li>Сложнее читать код; опасность use-after-return если обходить правила (unsafe).</li>
+              <li>stackalloc больших размеров → риск StackOverflow (стек мал).</li>
+            </ul>
+
+            <h4>7. Когда говорить на собесе</h4>
+<pre><code>«Span — способ работать с непрерывной памятью без копий и аллокаций.
+Это ref struct, поэтому только синхронный стековый контекст.
+Memory — если надо протащить буфер через async.
+Аллокации плохи из-за GC; Span как раз режет лишние new[].»</code></pre>
+            <p>Почему аллокации боль: <a href="#af-alloc">AF-ALLOC</a>. ref struct рядом: <a href="#af-struct">AF-STRUCT</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory os" id="af-struct">
+        <details open>
+          <summary>
+            <div class="n">AF-STRUCT</div>
+            <div>
+              <div class="q">struct / ref struct / in-ref-out: копирование, память, когда лучше class</div>
+              <div class="tag">value type · ref · in · out</div>
+            </div>
+            <div class="src">Альфа · «структуры» · «структур реф»</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~90 сек:</b> «Struct — value type: семантика копирования, данные inline там, где переменная. Не „всегда на стеке“: поле class / элемент массива — в куче. Class — объект в куче + ссылка. <code>ref struct</code> (Span) — усиленный запрет ухода в кучу. Передача: по умолчанию <b>копия</b>; <code>ref</code> — читаем/пишем переменную вызывающего; <code>in</code> — по ссылке <b>только читать</b> (меньше копий больших struct); <code>out</code> — вызываемый <b>обязан записать</b> в переменную вызывающего. Ошибка: путать out с „создать новый объект“ и думать, что in копирует.»</p>
+            </div>
+
+            <h4>1. Что такое struct</h4>
+            <ul>
+              <li>Value type: при присваивании <code>a = b</code> копируются <b>поля</b>.</li>
+              <li>Нет отдельного объекта-заголовка на каждый экземпляр как у class (но массив struct — один объект-массив).</li>
+              <li>Не может быть null без <code>Nullable&lt;T&gt;</code>.</li>
+              <li>Наследование от других struct нет; могут реализовать интерфейсы (осторожно boxing).</li>
+            </ul>
+<pre><code>struct Point { public int X, Y; }
+Point a = new(1, 2);
+Point b = a;      // копия: b.X=1, b.Y=2 независимы
+b.X = 9;          // a.X всё ещё 1
+
+class C { public Point P; }  // P лежит ВНУТРИ объекта C в КУЧЕ
+Point[] arr = new Point[100]; // один массив в куче, 100 Point inline</code></pre>
+
+            <h4>2. ref struct («структур реф»)</h4>
+            <p><code>ref struct</code> — struct с запретом оказаться в куче (есть ref-поля / безопасность lifetime). Пример: <code>Span&lt;T&gt;</code>, <code>ReadOnlySpan&lt;T&gt;</code>, некоторые enumerator’ы.</p>
+            <ul>
+              <li>Нельзя: поле в class, массив ref struct, boxing, static field (обычно), захватить в async/iterator state machine.</li>
+              <li>Можно: локаль метода, параметр, поле другого ref struct.</li>
+            </ul>
+            <p>Зачем: zero-alloc API + гарантия «не переживёт стековый кадр».</p>
+
+            <h4>3. Передача параметров — ГДЕ ТЫ МОГ ОШИБИТЬСЯ</h4>
+            <table class="review-table">
+              <thead><tr><th>Модификатор</th><th>Что передаётся</th><th>Кто пишет</th><th>Зачем</th></tr></thead>
+              <tbody>
+                <tr><td>(нет)</td><td><b>копия</b> struct</td><td>изменения внутри метода не видны снаружи</td><td>простота</td></tr>
+                <tr><td><code>ref</code></td><td>ссылка на <b>ту же переменную</b> вызывающего</td><td>метод может читать и менять</td><td>изменить снаружи / избежать копии</td></tr>
+                <tr><td><code>in</code></td><td>ссылка <b>только для чтения</b> (ref readonly)</td><td>метод не должен менять (компилятор следит)</td><td>большие struct без копии</td></tr>
+                <tr><td><code>out</code></td><td>ссылка на переменную; до выхода метод <b>обязан присвоить</b></td><td>только запись «результата»</td><td>вернуть доп. значение без кортежа/класса</td></tr>
+              </tbody>
+            </table>
+<pre><code>void ByVal(Point p) { p.X = 7; }          // копия; снаружи Point не изменится
+void ByRef(ref Point p) { p.X = 7; }      // изменит переменную вызывающего
+void ByIn(in Point p) { /* p.X = 7; */ }  // нельзя мутировать p; копии нет*
+void ByOut(out Point p) { p = new(1,2); } // обязан записать; снаружи получит это значение
+
+Point x = new(0,0);
+ByVal(x);           // x.X == 0
+ByRef(ref x);       // x.X == 7
+ByOut(out var y);   // y создаётся/записывается вызываемым
+
+//* если Point не readonly struct и вызвать метод экземпляра —
+//  компилятор может сделать defensive copy</code></pre>
+            <p><b>Исправление твоей трактовки:</b></p>
+            <ul>
+              <li>«По умолчанию копия» — <b>верно</b>.</li>
+              <li>«ref — ссылка на структуру» — <b>верно</b> (на переменную вызывающего).</li>
+              <li>«out — новое значение» — точнее: <b>обязан записать в слот вызывающего</b>; это не «new в куче», а присвоение переменной (часто тоже struct на стеке).</li>
+              <li><code>in</code> — не копия и не «как out»; это <b>read-only ref</b>.</li>
+            </ul>
+
+            <h4>4. Когда struct лучше class</h4>
+            <ul>
+              <li>Маленький (ориентир ≤16–32 байт), неизменяемый, много экземпляров.</li>
+              <li>Нужна value-семантика (координаты, Money, Id).</li>
+              <li>Массив миллионов значений без указателей на каждый.</li>
+              <li>Enumerator, Span-подобные штуки.</li>
+            </ul>
+            <p><b>Когда class:</b> идентичность, наследование, большой размер (дорого копировать), долгая жизнь с кучей ссылок, «сущность» домена.</p>
+
+            <h4>5. Ловушки</h4>
+            <ul>
+              <li>Mutable struct в List/свойстве — «поменял» копию.</li>
+              <li>Интерфейс на struct → boxing.</li>
+              <li>Большой struct + передача by value → копирование по стеку дороже ссылки.</li>
+              <li>«Struct всегда быстрее» — миф.</li>
+            </ul>
+<pre><code>readonly struct Money {
+  public Money(decimal a) =&gt; Amount = a;
+  public decimal Amount { get; }
+}
+// readonly + in → меньше defensive copies</code></pre>
+            <p>OF1/OF2, Span: <a href="#af-span">AF-SPAN</a>, аллокации: <a href="#af-alloc">AF-ALLOC</a>.</p>
+          </div>
+        </details>
+      </article>
+
+      <article class="card" data-tags="alfa alfadeep fail start csharp senior lang theory" id="af-coll">
+        <details open>
+          <summary>
+            <div class="n">AF-COLL</div>
+            <div>
+              <div class="q">Структуры данных .NET «наподобие List&lt;T&gt;»: чем отличаются</div>
+              <div class="tag">Dictionary · HashSet · Queue · Stack…</div>
+            </div>
+            <div class="src">Альфа · коллекции</div>
+          </summary>
+          <div class="a">
+            <div class="oral">
+              <p><b>~60 сек:</b> «<code>List&lt;T&gt;</code> — динамический массив: индекс O(1), Add amortized O(1), поиск O(n). Рядом: <code>Dictionary</code>/<code>HashSet</code> — хэш-таблица O(1) avg по ключу; <code>Queue</code>/<code>Stack</code> — тоже часто массив под капотом, но API FIFO/LIFO; <code>LinkedList</code> — узлы в куче, O(1) вставка при известном узле, плохой locality; sorted* — дерево O(log n). Выбираем по операции: индекс → List/массив; ключ → Dictionary; уникальность → HashSet; очередь → Queue.»</p>
+            </div>
+
+            <h4>Сводная таблица</h4>
+            <table class="review-table">
+              <thead><tr><th>Тип</th><th>Под капотом</th><th>Сильная сторона</th><th>Vs List</th></tr></thead>
+              <tbody>
+                <tr><td><code>T[]</code></td><td>один объект-массив</td><td>фиксированный размер, максимум locality</td><td>нет роста</td></tr>
+                <tr><td><code>List&lt;T&gt;</code></td><td>объект + T[] + Count/Capacity</td><td>динамический массив</td><td>—</td></tr>
+                <tr><td><code>Dictionary&lt;K,V&gt;</code></td><td>buckets + entries</td><td>поиск по ключу O(1) avg</td><td>нет порядка индекса как у List*</td></tr>
+                <tr><td><code>HashSet&lt;T&gt;</code></td><td>как словарь без value</td><td>уникальность, Contains O(1)</td><td>List.Contains O(n)</td></tr>
+                <tr><td><code>Queue&lt;T&gt;</code></td><td>кольцевой массив</td><td>FIFO Enqueue/Dequeue O(1)</td><td>не для индексации</td></tr>
+                <tr><td><code>Stack&lt;T&gt;</code></td><td>массив + top</td><td>LIFO Push/Pop O(1)</td><td>не случайный доступ</td></tr>
+                <tr><td><code>LinkedList&lt;T&gt;</code></td><td>узлы (object каждый)</td><td>O(1) insert/remove при node</td><td>хуже кэш, больше аллокаций</td></tr>
+                <tr><td><code>SortedDictionary</code>/<code>SortedSet</code></td><td>дерево</td><td>порядок ключей O(log n)</td><td>медленнее hash на точечный lookup</td></tr>
+                <tr><td><code>SortedList&lt;K,V&gt;</code></td><td>два массива</td><td>мало памяти, sorted</td><td>вставки O(n)</td></tr>
+                <tr><td><code>ImmutableList</code> и др.</td><td>персистентные узлы</td><td>безопасный шаринг</td><td>дороже запись</td></tr>
+                <tr><td><code>ConcurrentDictionary</code> и др.</td><td>сегменты/locks</td><td>многопоточка</td><td>дороже однопоточного List</td></tr>
+                <tr><td><code>ArrayPool&lt;T&gt;</code></td><td>пул массивов</td><td>меньше аллокаций буферов</td><td>не коллекция API, а аренда T[]</td></tr>
+              </tbody>
+            </table>
+            <p>*У Dictionary в современных .NET есть порядок вставки при обходе, но это не замена List по индексу.</p>
+
+            <h4>Как выбирать (дерево решений)</h4>
+<pre><code>Нужен индекс i / порядок позиций?     → List или T[]
+Нужен поиск по ключу?                 → Dictionary
+Только «уже было?» / уникальность?   → HashSet
+FIFO / продюсер-консьюмер в процессе? → Queue / Channel
+LIFO / скобки / DFS?                  → Stack
+Частые вставки в середину при node?  → LinkedList (редко)
+Всегда отсортировано по ключу?        → SortedDictionary / SortedSet
+Меньше GC на буферах?                 → ArrayPool + Span</code></pre>
+
+            <h4>Память: все «как List»?</h4>
+            <p>Многие растут через <b>массив + capacity</b> (List, Stack, Queue, словарь с entries). Но смысл API и стоимость операций разные. LinkedList — <b>не</b> массив: каждый узел = отдельная аллокация → больше давления на GC.</p>
+            <p>List глубоко: <a href="#ofail-list">OF-L</a>. Интерфейсы: <a href="#af-ifaces">AF-IFACES</a>. Big O: <a href="#ofail-bigo">OF-BIGO</a>.</p>
           </div>
         </details>
       </article>
