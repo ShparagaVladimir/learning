@@ -7273,8 +7273,9 @@ Point[] arr = new Point[100]; // один массив в куче, 100 Point in
             <h4>2. ref struct («структур реф»)</h4>
             <p><code>ref struct</code> — struct с запретом оказаться в куче (есть ref-поля / безопасность lifetime). Пример: <code>Span&lt;T&gt;</code>, <code>ReadOnlySpan&lt;T&gt;</code>, некоторые enumerator’ы.</p>
             <ul>
-              <li>Нельзя: поле в class, массив ref struct, boxing, static field (обычно), захватить в async/iterator state machine.</li>
-              <li>Можно: локаль метода, параметр, поле другого ref struct.</li>
+              <li>Нельзя: поле в class, элемент массива, boxing в object/интерфейс, захват лямбдой.</li>
+              <li>Можно: локаль метода, параметр (не async-параметр), поле другого ref struct.</li>
+              <li>Async: исторически ref struct-локаль запрещена; в C# 13 локаль возможна, но <b>не через await/yield</b>; параметр async-метода по-прежнему нельзя.</li>
             </ul>
             <p>Зачем: zero-alloc API + гарантия «не переживёт стековый кадр».</p>
 
@@ -7282,30 +7283,32 @@ Point[] arr = new Point[100]; // один массив в куче, 100 Point in
             <table class="review-table">
               <thead><tr><th>Модификатор</th><th>Что передаётся</th><th>Кто пишет</th><th>Зачем</th></tr></thead>
               <tbody>
-                <tr><td>(нет)</td><td><b>копия</b> struct</td><td>изменения внутри метода не видны снаружи</td><td>простота</td></tr>
-                <tr><td><code>ref</code></td><td>ссылка на <b>ту же переменную</b> вызывающего</td><td>метод может читать и менять</td><td>изменить снаружи / избежать копии</td></tr>
-                <tr><td><code>in</code></td><td>ссылка <b>только для чтения</b> (ref readonly)</td><td>метод не должен менять (компилятор следит)</td><td>большие struct без копии</td></tr>
-                <tr><td><code>out</code></td><td>ссылка на переменную; до выхода метод <b>обязан присвоить</b></td><td>только запись «результата»</td><td>вернуть доп. значение без кортежа/класса</td></tr>
+                <tr><td>(нет)</td><td><b>копия</b> struct</td><td>только копию</td><td>простота</td></tr>
+                <tr><td><code>ref</code></td><td>alias на переменную вызывающего</td><td>читать и менять</td><td>мутация / без копии</td></tr>
+                <tr><td><code>in</code></td><td>readonly-ссылка (иногда на <b>временную</b> копию!)</td><td>нельзя писать</td><td>большие struct «как ref, но read-only»</td></tr>
+                <tr><td><code>ref readonly</code></td><td>readonly-ссылка, предпочитает <b>реальную переменную</b></td><td>нельзя писать</td><td>как in, но строже к storage</td></tr>
+                <tr><td><code>out</code></td><td>alias; метод <b>обязан присвоить</b> до return</td><td>запись результата</td><td>второе возвращаемое значение</td></tr>
               </tbody>
             </table>
-<pre><code>void ByVal(Point p) { p.X = 7; }          // копия; снаружи Point не изменится
+<pre><code>void ByVal(Point p) { p.X = 7; }          // копия; снаружи не изменится
 void ByRef(ref Point p) { p.X = 7; }      // изменит переменную вызывающего
-void ByIn(in Point p) { /* p.X = 7; */ }  // нельзя мутировать p; копии нет*
-void ByOut(out Point p) { p = new(1,2); } // обязан записать; снаружи получит это значение
+void ByIn(in Point p) { /* p.X = 7; */ }  // CS: нельзя писать в in-параметр
+void ByOut(out Point p) { p = new(1,2); } // обязан записать
 
 Point x = new(0,0);
 ByVal(x);           // x.X == 0
 ByRef(ref x);       // x.X == 7
-ByOut(out var y);   // y создаётся/записывается вызываемым
-
-//* если Point не readonly struct и вызвать метод экземпляра —
-//  компилятор может сделать defensive copy</code></pre>
+ByOut(out var y);   // y.X == 1
+ByIn(x);            // in на call-site необязателен
+// ByIn(GetPoint()); // свойство/выражение → компилятор может сделать TEMP, потом in на temp</code></pre>
+            <p><b>Defensive copy:</b> если struct <b>не</b> <code>readonly</code>, а через <code>in</code> вызываешь обычный (не <code>readonly</code>) метод экземпляра — компилятор <b>копирует</b>, и мутация внутри метода бьёт копию. Лечение: <code>readonly struct</code> или <code>readonly</code>-члены. Чтение полей напрямую с <code>in</code> копию не требует.</p>
+            <p><b>Нельзя</b> перегрузить методы, отличающиеся <b>только</b> <code>ref</code> vs <code>in</code> vs <code>out</code> vs <code>ref readonly</code>.</p>
             <p><b>Исправление твоей трактовки:</b></p>
             <ul>
               <li>«По умолчанию копия» — <b>верно</b>.</li>
-              <li>«ref — ссылка на структуру» — <b>верно</b> (на переменную вызывающего).</li>
-              <li>«out — новое значение» — точнее: <b>обязан записать в слот вызывающего</b>; это не «new в куче», а присвоение переменной (часто тоже struct на стеке).</li>
-              <li><code>in</code> — не копия и не «как out»; это <b>read-only ref</b>.</li>
+              <li>«ref — ссылка на переменную вызывающего» — <b>верно</b>.</li>
+              <li>«out — новое значение» — точнее: <b>обязан записать в слот вызывающего</b> (не «new в куче»).</li>
+              <li><code>in</code> — readonly-ref; <b>не всегда «без копии»</b> (temp + defensive copy).</li>
             </ul>
 
             <h4>4. Когда struct лучше class</h4>
