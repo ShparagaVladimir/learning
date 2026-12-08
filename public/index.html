@@ -6608,14 +6608,23 @@ SortedSet                 Contains               O(log n) + порядок</code
             <p>На Альфе крутили <b>подкапотную</b> картину: не «назвать термин», а «куда разворачивается / почему так / что будет если». Ниже — полноценные карточки (не краткий пересказ). Порядок:</p>
             <ol>
               <li><a href="#af-foreach"><b>AF-FOREACH</b></a> — во что разворачивается <code>foreach</code>, <code>Current</code>/<code>MoveNext</code>, свой enumerator.</li>
-              <li><a href="#af-ifaces"><b>AF-IFACES</b></a> — <code>IEnumerable</code> vs <code>IEnumerator</code> vs <code>ICollection</code> vs <code>IList</code> vs <code>List</code>/<code>List&lt;T&gt;</code>.</li>
+              <li><a href="#af-ifaces"><b>AF-IFACES</b></a> — <code>IEnumerable</code> / <code>ICollection</code> / <code>IList</code> / <code>IReadOnly*</code> — <b>зачем разделение</b> и что выбирать.</li>
               <li><a href="#af-gc"><b>AF-GC</b></a> — поколения 0/1/2, LOH, POH, Workstation vs Server, mark/sweep/compact, <code>GC.Collect</code>×3.</li>
-              <li><a href="#af-async"><b>AF-ASYNC</b></a> — state machine, sync-метод в контроллере, куда «разворачивается» async.</li>
+              <li><a href="#af-async"><b>AF-ASYNC</b></a> — state machine со схемами, sync-метод в контроллере.</li>
               <li><a href="#af-pat"><b>AF-PAT</b></a> — паттерны с росписью + <b>Middleware = какой паттерн</b>.</li>
               <li><a href="#af-pgpage"><b>AF-PGPAGE</b></a> — страница 8/16 KB, не влезло → TOAST, как лежат типы.</li>
               <li><a href="#af-sched"><b>AF-SCHED</b></a> — квант CPU, потоки, context switch под капотом.</li>
             </ol>
-            <p>Смежное уже было: <a href="#ofail-stack">OF-STACK</a>, <a href="#ofail-list">OF-L</a>, <a href="#ofail-aha">OF-AHA</a>, <a href="#pgx-iso">PGX-ISO</a>, <a href="#ox10">OX10</a> (GC/циклы).</p>
+            <h4>Нить того собеса (чтобы не плыть)</h4>
+<pre><code>List&lt;T&gt; — что это?
+   → объект + массив _items (память)
+   → зачем интерфейсы поверх? (IEnumerable / ICollection / IList / IReadOnlyList)
+   → foreach = GetEnumerator + MoveNext + Current
+   → ссылки в ячейках vs value inline
+   → GC: куда попадёт List и его буфер; уплотнение кучи
+   → async рядом: где живёт состояние, если не на стеке</code></pre>
+            <p>Если снова «всё смешалось» — сначала только <a href="#ofail-list">OF-L</a> + <a href="#af-ifaces">AF-IFACES</a>, потом GC, потом async. Не всё в один день.</p>
+            <p>Смежное: <a href="#ofail-stack">OF-STACK</a>, <a href="#ofail-aha">OF-AHA</a>, <a href="#pgx-iso">PGX-ISO</a>, <a href="#ox10">OX10</a>.</p>
             <p><b>Фильтр:</b> «★ Альфа deep».</p>
           </div>
         </details>
@@ -6721,56 +6730,128 @@ public interface IEnumerator&lt;out T&gt; : IDisposable, IEnumerator {
           <summary>
             <div class="n">AF-IFACES</div>
             <div>
-              <div class="q">IEnumerable vs IEnumerator vs ICollection vs IList; List vs List&lt;T&gt;</div>
-              <div class="tag">коллекции · контракты</div>
+              <div class="q">От List к IList/IEnumerable/IReadOnly*: зачем разделение и что выбирать</div>
+              <div class="tag">коллекции · контракты · память</div>
             </div>
-            <div class="src">Альфа</div>
+            <div class="src">Альфа · нить «с List»</div>
           </summary>
           <div class="a">
             <div class="oral">
-              <p><b>~60 сек:</b> «<code>IEnumerable</code> — только обход. <code>IEnumerator</code> — курсор обхода. <code>ICollection</code> — Count, CopyTo, синхронная модификация (Add/Remove/Clear у non-generic / generic). <code>IList</code> — доступ по индексу + Insert. <code>List&lt;T&gt;</code> — конкретный класс-обёртка над <code>T[]</code>. Непутать с неgeneric <code>ArrayList</code>/<code>List</code> в старом смысле: в современном C# говорим <code>List&lt;T&gt;</code>; неgeneric коллекции боксят value types.»</p>
+              <p><b>~90 сек (эталон под Альфу):</b> «<code>List&lt;T&gt;</code> — конкретная реализация: объект в куче + буфер <code>T[]</code>, Count/Capacity, рост ×2. Интерфейсы — не «другие списки», а <b>контракты возможностей</b>. <code>IEnumerable&lt;T&gt;</code> — только обойти. <code>ICollection&lt;T&gt;</code> — Count + менять состав. <code>IList&lt;T&gt;</code> — ещё индекс. <code>IReadOnlyList&lt;T&gt;</code> — Count + индекс <b>без</b> права менять через этот контракт. Разделение нужно, чтобы вызывающий код зависел от минимума: сервису часто хватает read-only, а не всего List. Наружу из API чаще <code>IReadOnlyList&lt;T&gt;</code> / <code>IReadOnlyCollection&lt;T&gt;</code>; внутри модуля — <code>List&lt;T&gt;</code>. <code>IEnumerator</code> — не коллекция, а курсор одного обхода.»</p>
             </div>
 
-            <h4>Иерархия (упрощённо)</h4>
-<pre><code>IEnumerable&lt;T&gt;          // GetEnumerator — foreach
-    ↑
-ICollection&lt;T&gt;          // Count, Add, Remove, Clear, Contains, CopyTo, IsReadOnly
-    ↑
-IList&lt;T&gt;                // this[int], IndexOf, Insert, RemoveAt
-    ↑
-List&lt;T&gt;                 // + Capacity, Sort, BinarySearch, ConvertAll…
+            <h4>0. С чего всё началось на собесе: что такое List</h4>
+            <p>Подробный рост буфера — <a href="#ofail-list">OF-L</a>. Здесь связь с интерфейсами и памятью:</p>
+<pre><code>переменная list : List&lt;Order&gt;     // ссылка на стеке (в кадре метода)
+        │
+        ▼ куча
+   [ объект List&lt;Order&gt; ]
+        │ _items
+        ▼
+   [ Order | Order | … ]          // массив ссылок
+        │      │
+        ▼      ▼
+   [Order#1] [Order#2]            // сами объекты Order — отдельные в куче
 
-отдельно:
-IReadOnlyList&lt;T&gt; / IReadOnlyCollection&lt;T&gt;
-IQueryable&lt;T&gt; : IEnumerable&lt;T&gt;   // Expression-деревья → SQL (EF), не путать с ICollection</code></pre>
+List&lt;int&gt;: в ячейках массива лежат сами int (value), без объектов на каждый int.</code></pre>
 
-            <h4>Чем отличаются по смыслу</h4>
+            <h4>1. Зачем вообще интерфейсы — одна картинка</h4>
+<pre><code>         «что мне РАЗРЕШЕНО делать с набором»
+
+только бежать по элементам ──────────────► IEnumerable&lt;T&gt;
++ знать Count, Add/Remove ───────────────► ICollection&lt;T&gt;
++ взять/вставить по индексу ─────────────► IList&lt;T&gt;
++ индекс и Count, но НЕ менять ──────────► IReadOnlyList&lt;T&gt;
+конкретный класс с Capacity/Sort ────────► List&lt;T&gt; (реализация)
+
+IEnumerator&lt;T&gt; — НЕ уровень «набора», а «палец» одного foreach</code></pre>
+            <p><b>Зачем дробили:</b> принцип ISP / слабая связанность. Метод <code>void Print(IEnumerable&lt;T&gt; xs)</code> работает с List, массивом, yield, LINQ. Если бы везде требовали <code>List&lt;T&gt;</code> — нельзя передать массив без копирования, нельзя ленивую последовательность. Если наружу отдать <code>List&lt;T&gt;</code> — вызывающий сделает <code>Clear()</code> и сломает твои инварианты.</p>
+
+            <h4>2. Иерархия (generic)</h4>
+<pre><code>IEnumerable&lt;T&gt;                 GetEnumerator()
+    ↑
+IReadOnlyCollection&lt;T&gt;         Count          (часто рисуют сбоку)
+ICollection&lt;T&gt;                 Count, Add, Remove, Clear, Contains, CopyTo
+    ↑
+IList&lt;T&gt;                       this[i], Insert, RemoveAt, IndexOf
+    ↑
+List&lt;T&gt;                        Capacity, Sort, …  (+ реализует и IReadOnlyList&lt;T&gt;)
+
+IReadOnlyList&lt;T&gt; : IReadOnlyCollection&lt;T&gt;   // Count + this[i], без мутаций в контракте
+
+Путаница имён с собеса:
+  «IEnumerable»  ≈ IE / «айнумбл»
+  «ICollection»  ≈ «ай коллекшн» / «ай кондишн» (часто так слышится)
+  «IList»        ≈ «айлист»
+  «IReadOnlyList» / «IReadOnlyCollection» — то, что «по-хорошему отдавать»</code></pre>
+
+            <h4>3. Таблица отличий</h4>
+            <table class="review-table">
+              <thead><tr><th>Контракт</th><th>Умеет</th><th>Не обещает</th></tr></thead>
+              <tbody>
+                <tr><td><code>IEnumerable&lt;T&gt;</code></td><td>foreach</td><td>Count за O(1), индекс, «уже в памяти»</td></tr>
+                <tr><td><code>IEnumerator&lt;T&gt;</code></td><td>MoveNext/Current</td><td>это не список</td></tr>
+                <tr><td><code>ICollection&lt;T&gt;</code></td><td>Count, Add/Remove…</td><td>индекс</td></tr>
+                <tr><td><code>IList&lt;T&gt;</code></td><td>индекс + Insert</td><td>что это именно List (может быть массив)</td></tr>
+                <tr><td><code>IReadOnlyList&lt;T&gt;</code></td><td>Count + this[i]</td><td>запрет мутаций, если снаружи скастили к List</td></tr>
+                <tr><td><code>List&lt;T&gt;</code></td><td>всё выше + Capacity</td><td>—</td></tr>
+              </tbody>
+            </table>
+            <p><b>Caveat IReadOnlyList:</b> это контракт «через этот тип не меняй». Если внутри тот же объект List и вызывающий сделал cast — может изменить. Для жёсткой защиты — отдай копию или immutable-коллекцию.</p>
+
+            <h4>4. Что использовать где (шпаргалка «по-хорошему»)</h4>
+<pre><code>Параметр метода (вход):
+  только обойти                     → IEnumerable&lt;T&gt;
+  нужен Count без полного скана     → IReadOnlyCollection&lt;T&gt;
+  нужен индекс                      → IReadOnlyList&lt;T&gt;  (часто лучший default)
+  метод САМ наполняет/мутирует      → IList&lt;T&gt; / List&lt;T&gt;
+
+Возврат из публичного API:
+  готовый снимок данных             → IReadOnlyList&lt;T&gt;  ★ чаще всего
+  поток/ленивость осознанно         → IEnumerable&lt;T&gt; (и честно не ToList внутри)
+  EF до материализации              → IQueryable&lt;T&gt; (не путать с коллекцией!)
+
+Внутри класса / локально:
+  строишь, Add в цикле              → List&lt;T&gt; (+ capacity если знаешь размер)
+  фиксированный размер известен     → T[] / stackalloc/Span по ситуации</code></pre>
+<pre><code>// плохо наружу
+public List&lt;User&gt; GetUsers() { ... }     // даёшь мутировать твой буфер
+
+// лучше
+public IReadOnlyList&lt;User&gt; GetUsers() =&gt; _users;  // или ToArray()/ToList() снимок
+
+// плохо входу
+void Print(List&lt;int&gt; xs)                 // не примет массив / Where(...)
+
+// лучше
+void Print(IEnumerable&lt;int&gt; xs)
+// или если нужен Count/индекс:
+void Print(IReadOnlyList&lt;int&gt; xs)</code></pre>
+
+            <h4>5. Почему не «всегда IEnumerable»</h4>
             <ul>
-              <li><b>IEnumerable&lt;T&gt;</b> — «последовательность». Может быть ленивой (yield, LINQ). <b>Нет</b> Count в контракте (есть LINQ <code>Count()</code> — иногда полный проход).</li>
-              <li><b>IEnumerator&lt;T&gt;</b> — не коллекция, а <b>состояние обхода</b>.</li>
-              <li><b>ICollection&lt;T&gt;</b> — уже «мешок с Count» и модификацией. Гарантирует знание размера без обязательного полного скана (у нормальных реализаций).</li>
-              <li><b>IList&lt;T&gt;</b> — позиционный доступ O(1) у List/массива; у LinkedList через IList — плохая идея (если вообще).</li>
-              <li><b>List&lt;T&gt;</b> — реализация: объект + <code>T[]</code> + Count/Capacity (см. OF-L).</li>
+              <li><code>Count()</code> LINQ по чистому IEnumerable может пройти всё дважды.</li>
+              <li>Многократный foreach по ленивому IEnumerable = повторное выполнение (повторный SQL, если так отдали запрос).</li>
+              <li><code>IReadOnlyList</code> честно говорит: «данные уже есть, есть Count и индекс».</li>
             </ul>
 
-            <h4>List vs «просто массив» vs старый ArrayList</h4>
-<pre><code>int[] arr          // фиксированная длина, в куче один объект-массив
-List&lt;int&gt; list     // объект List + отдельный int[] буфер, растёт ×2
-ArrayList old      // object[] внутри → Add(1) = boxing каждого int
-List (VB/обиход)   // в C# почти всегда имеют в виду List&lt;T&gt;</code></pre>
+            <h4>6. List vs IList vs массив — под капотом</h4>
+<pre><code>int[]          один объект-массив в куче, Length фиксирован
+List&lt;int&gt;      объект List + отдельный int[] (_items), Length буфера = Capacity
+IList&lt;int&gt;     только интерфейс: за ним может быть List ИЛИ массив (через обёртку)
 
-            <h4>Что отдавать из API</h4>
-            <ul>
-              <li>Только обход наружу → <code>IEnumerable&lt;T&gt;</code> / <code>IReadOnlyList&lt;T&gt;</code>.</li>
-              <li>Нужен индекс и Count без копирования → <code>IReadOnlyList&lt;T&gt;</code>.</li>
-              <li>Внутри модуля, нужна мутация и capacity → <code>List&lt;T&gt;</code>.</li>
-              <li>EF-запрос до материализации → <code>IQueryable&lt;T&gt;</code> (не вызывай лишний <code>AsEnumerable</code> раньше времени).</li>
-            </ul>
-<pre><code>// плохо: обещали IEnumerable, внутри уже ToList — контракт «ленивости» лжет
-IEnumerable&lt;User&gt; Get() =&gt; _db.Users.ToList();
+ArrayList      (legacy) object[] → boxing value types — поэтому придумали List&lt;T&gt;</code></pre>
 
-// ok: явно материал
-IReadOnlyList&lt;User&gt; Get() =&gt; _db.Users.AsNoTracking().ToList();</code></pre>
+            <h4>7. Цепочка ответа на собесе (если снова начнут с List)</h4>
+            <ol>
+              <li>List = class + <code>T[]</code> + Count/Capacity.</li>
+              <li>Зачем нужен — динамический массив с O(1) индексом и amortized Add.</li>
+              <li>Интерфейсы — контракты; IList если нужен индекс у абстракции; IEnumerable если только обход.</li>
+              <li>Наружу — IReadOnlyList; внутри — List.</li>
+              <li>foreach → enumerator; у List struct enumerator.</li>
+              <li>Память: сам List и буфер в куче; элементы — inline или ссылки.</li>
+            </ol>
+            <p>Дальше: <a href="#af-foreach">AF-FOREACH</a>, <a href="#af-gc">AF-GC</a>, <a href="#ofail-list">OF-L</a>.</p>
           </div>
         </details>
       </article>
@@ -6894,56 +6975,91 @@ GC.Collect();</code></pre>
               <p><b>~90 сек:</b> «<code>async</code>-метод компилятор превращает в state machine: локали, нужные после <code>await</code>, становятся полями; каждый <code>await</code> — точка продолжения. Пока ждём I/O, поток thread pool <b>не обязан</b> спать на стеке этого метода — он свободен. Sync action в MVC/minimal API <b>можно</b>: весь метод выполняется на одном потоке пула до конца; внутри можно звать другие sync-методы — это обычный call stack. Опасно: sync-over-async (<code>.Result</code>/<code>.Wait()</code>) и блокировать пул длинным CPU/I/O без async. Async controller масштабирует I/O-ожидания; чистый CPU async не ускорит.»</p>
             </div>
 
-            <h4>1. Куда «разворачивается» async</h4>
+            <h4>1. Куда «разворачивается» async (компилятор)</h4>
 <pre><code>async Task&lt;int&gt; FooAsync(int x) {
     var a = x + 1;
-    var s = await File.ReadAllTextAsync("f.txt"); // точка await
+    var s = await File.ReadAllTextAsync("f.txt");
     return a + s.Length;
 }
 
-// Компилятор ≈ класс состояния:
-// fields: x, a, s, state, builder, ...
-// MoveNext(): switch(state) { case 0: ... await ...; case 1: return ... }</code></pre>
+// ≈ компилятор генерит класс в КУЧЕ:
+class FooAsyncStateMachine {
+    int x, a; string s; int state; AsyncTaskMethodBuilder&lt;int&gt; builder;
+    void MoveNext() {
+        switch (state) {
+          case 0:
+            a = x + 1;
+            var awaiter = File.ReadAllTextAsync("f.txt").GetAwaiter();
+            if (!awaiter.IsCompleted) {
+                state = 1;
+                // подписка: «когда файл прочитан — снова вызови MoveNext»
+                // ТЕКУЩИЙ поток МОЖЕТ УЙТИ делать другую работу
+                awaiter.OnCompleted(...);
+                return;
+            }
+            goto case 1;
+          case 1:
+            s = awaiter.GetResult();
+            builder.SetResult(a + s.Length);
+        }
+    }
+}</code></pre>
+            <p><b>Где что лежит:</b></p>
+<pre><code>До await:     кадр на стеке потока (как обычный метод) + возможно уже машина в куче
+На await:     локали, нужные ПОТОМ → поля машины в КУЧЕ; стек этого вызова снят
+После await:  MoveNext снова — часто на ДРУГОМ потоке пула; «продолжили не тот же стек»</code></pre>
             <ul>
-              <li>До первого await — синхронный пролог (может полностью закончиться без alloc state machine в оптимистичных случаях / ValueTask).</li>
-              <li>После await — продолжение через <code>SynchronizationContext</code> / <code>TaskScheduler</code> (в ASP.NET Core обычно пул потоков, контекст не «UI»).</li>
-              <li>Исключения упаковываются в Task; при await — распаковка.</li>
+              <li>До первого await — синхронный пролог (иногда метод целиком завершится синхронно).</li>
+              <li>ASP.NET Core: после await обычно снова thread pool (нет UI SyncContext как в старом ASP.NET).</li>
+              <li>Исключения → в Task; при await — вылетают в продолжении.</li>
             </ul>
-            <p>Стек потока после await <b>не</b> хранит всю цепочку «как sync»: состояние в куче (машина). См. <a href="#ofail-stack">OF-STACK §6</a>.</p>
+            <p>См. также <a href="#ofail-stack">OF-STACK §6</a>.</p>
 
-            <h4>2. Sync-метод в контроллере — можно ли? что происходит?</h4>
-<pre><code>// Да, законно:
-[HttpGet("{id}")]
-public ActionResult&lt;UserDto&gt; Get(int id) {          // sync action
-    var user = _repo.GetById(id);                   // sync → поток пула ЗАНЯТ
+            <h4>2. Timeline: sync vs async action</h4>
+<pre><code>SYNC контроллер (можно объявить — да):
+t0  Thread#5:  HTTP → Controller.Get → Repo.GetById (ждёт SQL) → … занят …
+t1  Thread#5:  всё ещё ждёт SQL          ← поток НЕ обслуживает другие запросы
+t2  Thread#5:  SQL ok → Map → Ok() → конец
+
+ASYNC контроллер:
+t0  Thread#5:  HTTP → Controller.GetAsync → до await
+t0' Thread#5:  await SQL → подписка продолжения → Thread#5 СВОБОДЕН (в пул)
+t1  (I/O)      SQL ещё идёт; Thread#5 уже может взять чужой HTTP
+t2  Thread#8:  SQL ok → продолжение MoveNext → Map → Ok()
+               (часто другой номер потока — это норма)</code></pre>
+
+            <h4>3. Sync-метод в контроллере — ответы «да/нет»</h4>
+            <ul>
+              <li><b>Можно ли объявить sync action?</b> Да.</li>
+              <li><b>Можно ли из него звать другие sync-методы?</b> Да — обычный call stack.</li>
+              <li><b>Можно ли из sync звать async через .Result?</b> Технически да, <b>плохо</b>: starvation / иногда deadlock.</li>
+              <li><b>Почему async лучше для API с БД/HTTP?</b> Не ускоряет CPU, а <b>не держит поток</b> на ожидании I/O → выше пропускная способность.</li>
+            </ul>
+<pre><code>// sync — законно, но поток занят на весь SQL
+public ActionResult&lt;UserDto&gt; Get(int id) {
+    var user = _repo.GetById(id);
     return Ok(Map(user));
 }
 
-// Типичный async:
-[HttpGet("{id}")]
+// async — поток свободен на ожидании
 public async Task&lt;ActionResult&lt;UserDto&gt;&gt; Get(int id, CancellationToken ct) {
-    var user = await _repo.GetByIdAsync(id, ct);    // поток свободен на I/O
+    var user = await _repo.GetByIdAsync(id, ct);
     return Ok(Map(user));
 }</code></pre>
+
+            <h4>4. Память: что аллоцируется</h4>
             <ul>
-              <li><b>Можно</b> объявить sync action и звать sync-сервисы — обычные кадры стека, один поток до return.</li>
-              <li>Пока sync action бежит (особенно медленный SQL sync) — поток <b>занят</b>, не обслуживает другие запросы → при нагрузке пул истощается.</li>
-              <li>Звать из sync <code>async</code>-метод через <code>.GetAwaiter().GetResult()</code> / <code>.Result</code> — риск deadlock’ов в средах с SyncContext и всегда риск thread-pool starvation.</li>
-              <li>Звать из async <code>await</code> sync-CPU — просто блокируешь поток на CPU; лучше <code>Task.Run</code> только осознанно (обычно в ASP.NET не для EF).</li>
+              <li>State machine (часто class) — куча.</li>
+              <li><code>Task</code> / box’инг мелких продолжений — куча.</li>
+              <li>Замыкания в лямбдах callback’ов — куча.</li>
+              <li>Поэтому «async везде ради красоты» на горячем CPU-пути — лишние аллокации; для I/O — окупается.</li>
             </ul>
 
-            <h4>3. Схема запроса</h4>
-<pre><code>HTTP request
-   → thread pool thread берёт запрос
-   → sync action: весь стек Controller→Service→ADO на ЭТОМ потоке до конца
-   → async action: до await работает поток; на await — регистрация продолжения;
-        поток уходит в пул; I/O завершилось → Continue на (часто другом) потоке пула</code></pre>
-
-            <h4>4. Что ответить на follow-up</h4>
+            <h4>5. Follow-up</h4>
             <ul>
-              <li>«Зачем async в API?» — не «быстрее CPU», а <b>больше одновременных ожиданий I/O</b> теми же потоками.</li>
-              <li>«Всегда ли async?» — для чистого CPU-bound иногда sync проще; для сетевых БД/HTTP — async.</li>
-              <li><code>ConfigureAwait(false)</code> — в библиотеках; в ASP.NET Core app-коде обычно не критично.</li>
+              <li><code>ValueTask</code> — когда результат часто уже готов, меньше аллокаций Task (осторожно: не await дважды).</li>
+              <li><code>ConfigureAwait(false)</code> — библиотеки; в ASP.NET Core app обычно не обязателен.</li>
+              <li>CancellationToken — прокидывать в async I/O до конца.</li>
             </ul>
           </div>
         </details>
