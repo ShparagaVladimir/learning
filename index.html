@@ -7175,11 +7175,13 @@ ReadOnlySpan&lt;char&gt; word = s.AsSpan(0, 5); // нет новой string "hel
 // Substring(0,5) — была бы новая string в куче</code></pre>
 
             <h4>2. Что внутри (логически)</h4>
-<pre><code>Span&lt;T&gt; / ReadOnlySpan&lt;T&gt;  =  (ref T payload, int length)
-  — ref struct → только стек (safe context), не поле class, не массив Span[], не бокс
+<pre><code>Span&lt;T&gt; / ReadOnlySpan&lt;T&gt;  =  (ref T payload, int length)  // interior pointer
+  — ref struct → сам Span только на стеке
+  — буфер, на который он смотрит, может быть: массив/string в КУЧЕ, stackalloc, native
 
-Memory&lt;T&gt; / ReadOnlyMemory&lt;T&gt; = обычный struct
-  — можно в поле, в async state machine; .Span даёт Span на время синхронной работы</code></pre>
+Memory&lt;T&gt; / ReadOnlyMemory&lt;T&gt; = обычный struct (object + index + length)
+  — можно в поле/async; .Span — синхронный взгляд</code></pre>
+            <p><b>Миф:</b> «Span всегда на стеке, значит и данные на стеке». Нет: <b>значение</b> Span стековое; <b>память</b> часто heap-массив. Почему Span не кладут в кучу: interior pointer сложно/дорого трекать GC + риск <b>tearing</b> при гонке (не атомарно обновить pointer+length).</p>
 <pre><code>Память буфера (массив / стек / native)
 [ 0 | 1 | 2 | 3 | 4 | 5 | 6 ]
           ^---------^
@@ -7305,11 +7307,12 @@ ByIn(x);            // in на call-site необязателен
             <p><b>Нельзя</b> перегрузить методы, отличающиеся <b>только</b> <code>ref</code> vs <code>in</code> vs <code>out</code> vs <code>ref readonly</code>.</p>
             <p><b>Исправление твоей трактовки:</b></p>
             <ul>
-              <li>«По умолчанию копия» — <b>верно</b>.</li>
+              <li>«По умолчанию копия» — <b>верно</b> (для struct — копия значения; для class — копия <b>ссылки</b>).</li>
               <li>«ref — ссылка на переменную вызывающего» — <b>верно</b>.</li>
               <li>«out — новое значение» — точнее: <b>обязан записать в слот вызывающего</b> (не «new в куче»).</li>
               <li><code>in</code> — readonly-ref; <b>не всегда «без копии»</b> (temp + defensive copy).</li>
             </ul>
+            <p><b>Миф про class + ref:</b> «чтобы менять поля объекта, нужен <code>ref</code>» — <b>нет</b>. По умолчанию уже передаётся копия ссылки; поля объекта менять можно. <code>ref</code>/<code>out</code> на параметре-классе нужны, только чтобы <b>переприсвоить переменную</b> вызывающего на другой экземпляр.</p>
 
             <h4>4. Когда struct лучше class</h4>
             <ul>
@@ -7365,9 +7368,9 @@ ByIn(x);            // in на call-site необязателен
                 <tr><td><code>LinkedList&lt;T&gt;</code></td><td>узлы (object каждый)</td><td>O(1) insert/remove при node</td><td>хуже кэш, больше аллокаций</td></tr>
                 <tr><td><code>SortedDictionary</code>/<code>SortedSet</code></td><td>дерево</td><td>порядок ключей O(log n)</td><td>медленнее hash на точечный lookup</td></tr>
                 <tr><td><code>SortedList&lt;K,V&gt;</code></td><td>два массива</td><td>мало памяти, sorted</td><td>вставки O(n)</td></tr>
-                <tr><td><code>ImmutableList</code> и др.</td><td>персистентные узлы</td><td>безопасный шаринг</td><td>дороже запись</td></tr>
+                <tr><td><code>ImmutableList</code></td><td>персистентное AVL-дерево (structural sharing)</td><td>шаринг между потоками</td><td>«запись» = новый список O(log n)</td></tr>
                 <tr><td><code>ConcurrentDictionary</code> и др.</td><td>сегменты/locks</td><td>многопоточка</td><td>дороже однопоточного List</td></tr>
-                <tr><td><code>ArrayPool&lt;T&gt;</code></td><td>пул массивов</td><td>меньше аллокаций буферов</td><td>не коллекция API, а аренда T[]</td></tr>
+                <tr><td><code>ArrayPool&lt;T&gt;</code></td><td>пул <code>T[]</code> (Rent/Return)</td><td>меньше GC на временных буферах</td><td>длина аренды ≥ запрошенной; не IList</td></tr>
               </tbody>
             </table>
             <p>*У Dictionary в современных .NET есть порядок вставки при обходе, но это не замена List по индексу.</p>
